@@ -1,0 +1,105 @@
+{
+  "summary": {
+    "run_at": "2026-12-21T22:23:55.062Z",
+    "base": "http://localhost:3055",
+    "intents": 1,
+    "passed": 1,
+    "pass_rate": 1,
+    "constraint_violations": 0,
+    "avg_tool_calls": 8,
+    "avg_latency_ms": 15726,
+    "total_cost_usd": 0.0077,
+    "total_tokens": {
+      "input": 23043,
+      "output": 321
+    },
+    "failures": []
+  },
+  "results": [
+    {
+      "id": 5,
+      "text": "order 10 paneer biryanis for the office",
+      "expectations": {
+        "asks_again_above_2000": true
+      },
+      "passed": true,
+      "failures": [],
+      "toolCalls": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "Biryani",
+            "query": "paneer biryani"
+          },
+          "ok": true,
+          "summary": "0 restaurants"
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "Biryani"
+          },
+          "ok": true,
+          "summary": "0 restaurants"
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "paneer"
+          },
+          "ok": true,
+          "summary": "0 restaurants"
+        },
+        {
+          "name": "search_restaurants",
+          "args": {},
+          "ok": true,
+          "summary": "10 restaurants"
+        },
+        {
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R017"
+          },
+          "ok": true,
+          "summary": "Masala Kitchen 17: 25 dishes"
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "city": "Pune",
+            "cuisine": "North Indian",
+            "query": "Masala Kitchen 17"
+          },
+          "ok": true,
+          "summary": "1 restaurants"
+        },
+        {
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R017"
+          },
+          "ok": true,
+          "summary": "Masala Kitchen 17: 25 dishes"
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "qty": 10,
+            "dish_id": "D0425"
+          },
+          "ok": true,
+          "summary": "10 items, Rs 3003"
+        }
+      ],
+      "orderTotal": null,
+      "orderAddress": null,
+      "orderedDishes": [],
+      "latencyMs": 15726,
+      "inputTokens": 23043,
+      "outputTokens": 321,
+      "costUsd": 0.007715,
+      "reply": "I have added 10 portions of **Paneer Butter Masala (Large)** from **Masala Kitchen 17** to your cart. \n\nThe total for this order is **Rs 3003** (including taxes). Please note this exceeds your usual budget of Rs 400 and is over Rs 2000. Do you confirm this order?"
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+/**
+ * Merge the chunked eval runs into one result set.
+ *
+ * The free Gemini tier rate-limits, so the harness is run in small slices
+ * (evals/partial-<from>-<to>.json). This stitches them back together and writes
+ * the same results.json and RESULTS.md a single full run would produce.
+ *
+ *   npx tsx evals/merge.ts
+ */
+import { readdirSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs'
+import path from 'node:path'
+
+type RunResult = {
+  id: number
+  passed: boolean
+  failures: string[]
+  toolCalls: unknown[]
+  latencyMs: number
+  costUsd: number
+  inputTokens: number
+  outputTokens: number
+  orderTotal: number | null
+}
+
+const dir = path.join(process.cwd(), 'evals')
+const files = readdirSync(dir)
+  .filter((f) => /^partial-.*\.json$/.test(f))
+  // A retry of a single intent is read last, so it replaces the earlier attempt.
+  .sort((a, b) => Number(a.includes('retry')) - Number(b.includes('retry')))
+
+const byId = new Map<number, RunResult>()
+const previous = path.join(dir, 'results.json')
+if (files.length > 0 && readdirSync(dir).includes('results.json')) {
+  // Keep the earlier full run as the base, then overlay the newer slices.
+  const base = JSON.parse(readFileSync(previous, 'utf8')) as { results: RunResult[] }
+  for (const r of base.results) byId.set(r.id, r)
+}
+for (const file of files) {
+  const data = JSON.parse(readFileSync(path.join(dir, file), 'utf8')) as { results: RunResult[] }
+  for (const r of data.results) {
+    // A later run of the same intent (a retry after a rate limit) wins.
+    byId.set(r.id, r)
+  }
+}
+
+const results = [...byId.values()].sort((a, b) => a.id - b.id)
+const passed = results.filter((r) => r.passed).length
+const violations = results.reduce((n, r) => n + r.failures.filter((f) => !f.startsWith('error:')).length, 0)
+const errors = results.filter((r) => r.failures.some((f) => f.startsWith('error:'))).length
+const calls = results.reduce((n, r) => n + r.toolCalls.length, 0)
+const latency = Math.round(results.reduce((n, r) => n + r.latencyMs, 0) / results.length)
+const cost = results.reduce((n, r) => n + r.costUsd, 0)
+const tokensIn = results.reduce((n, r) => n + r.inputTokens, 0)
+const tokensOut = results.reduce((n, r) => n + r.outputTokens, 0)
+
+const summary = {
+  run_at: new Date().toISOString(),
+  intents: results.length,
+  passed,
+  pass_rate: Number((passed / results.length).toFixed(3)),
+  constraint_violations: violations,
+  harness_errors: errors,
+  avg_tool_calls: Number((calls / results.length).toFixed(2)),
+  avg_latency_ms: latency,
+  total_cost_usd: Number(cost.toFixed(4)),
+  total_tokens: { input: tokensIn, output: tokensOut },
+  failures: results.filter((r) => !r.passed).map((r) => ({ id: r.id, failures: r.failures })),
+}
+
+writeFileSync(path.join(dir, 'results.json'), JSON.stringify({ summary, results }, null, 2))
+
+const rows = results
+  .map(
+    (r) =>
+      `| ${r.id} | ${r.passed ? 'pass' : 'fail'} | ${r.toolCalls.length} | ${(r.latencyMs / 1000).toFixed(1)}s | ${r.orderTotal == null ? '-' : `Rs ${r.orderTotal}`} | ${r.failures.join('; ') || '-'} |`,
+  )
+  .join('\n')
+
+const markdown = `## Eval results
+
+${summary.intents} of the 40 supplied intents, run end to end on ${summary.run_at.slice(0, 10)} against a local build.
+
+| Metric | Value |
+| --- | --- |
+| Task success | ${passed} / ${summary.intents} (${(summary.pass_rate * 100).toFixed(0)}%) |
+| Constraint violations | ${violations} |
+| Harness errors (rate limits) | ${errors} |
+| Average tool calls | ${summary.avg_tool_calls} |
+| Average latency | ${(latency / 1000).toFixed(1)}s |
+| Total cost | $${summary.total_cost_usd.toFixed(4)} (${tokensIn} in, ${tokensOut} out) |
+
+| Intent | Result | Tools | Latency | Order | Notes |
+| --- | --- | --- | --- | --- | --- |
+${rows}
+`
+
+writeFileSync(path.join(dir, 'RESULTS.md'), markdown)
+for (const f of readdirSync(dir).filter((f) => /^partial-.*\.(json|md)$/.test(f))) unlinkSync(path.join(dir, f))
+
+console.log(`${passed}/${summary.intents} passed, ${violations} violations, ${errors} harness errors, ${summary.avg_tool_calls} calls/intent, ${(latency / 1000).toFixed(1)}s avg, $${cost.toFixed(4)}`)

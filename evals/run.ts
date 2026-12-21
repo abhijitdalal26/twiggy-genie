@@ -81,22 +81,12 @@ async function get(pathname: string, token: string) {
   return res.json()
 }
 
-/** One intent: fresh user, one conversation, then read the state back. */
-async function runIntent(intent: Intent): Promise<RunResult> {
-  const started = Date.now()
-  const created = await post('/api/eval/token', {
-    diet: intent.profile.diet,
-    allergens: intent.profile.allergens,
-    city: intent.profile.city,
-    budget: intent.profile.budget,
-  })
-  const token: string = created.token
-  const userAddress: string = created.user.address
-
+/** One conversation turn: send the history, collect the reply, the tool calls and the usage. */
+async function converse(token: string, messages: { role: 'user' | 'model'; text: string }[]) {
   const res = await fetch(`${base}/api/chat`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-    body: JSON.stringify({ messages: [{ role: 'user', text: intent.text }] }),
+    body: JSON.stringify({ messages }),
   })
   if (!res.ok || !res.body) throw new Error(`chat ${res.status}: ${(await res.text()).slice(0, 200)}`)
 
@@ -137,6 +127,58 @@ async function runIntent(intent: Intent): Promise<RunResult> {
         throw new Error(data.message)
       }
     }
+  }
+
+  return { reply, toolCalls, inputTokens, outputTokens, costUsd }
+}
+
+/** One intent: fresh user, one conversation, then read the state back. */
+async function runIntent(intent: Intent): Promise<RunResult> {
+  const started = Date.now()
+  const created = await post('/api/eval/token', {
+    diet: intent.profile.diet,
+    allergens: intent.profile.allergens,
+    city: intent.profile.city,
+    budget: intent.profile.budget,
+  })
+  const token: string = created.token
+  const userAddress: string = created.user.address
+
+  const history: { role: 'user' | 'model'; text: string }[] = [{ role: 'user', text: intent.text }]
+  let reply = ''
+  let toolCalls: ToolCall[] = []
+  let inputTokens = 0
+  let outputTokens = 0
+  let costUsd = 0
+
+  // First turn. If the agent priced the cart and stopped for a yes, this is
+  // exactly the moment a customer would answer, so the harness answers: that is
+  // what makes place_order, the confirmation flow and the order checks real
+  // instead of assumed.
+  for (let turn = 0; turn < 3; turn++) {
+    const out = await converse(token, history)
+    reply = out.reply
+    toolCalls = [...toolCalls, ...out.toolCalls]
+    inputTokens += out.inputTokens
+    outputTokens += out.outputTokens
+    costUsd += out.costUsd
+    history.push({ role: 'model', text: out.reply })
+
+    const previewed = toolCalls.some((c) => c.name === 'preview_order' && c.ok)
+    const placed = toolCalls.some((c) => c.name === 'place_order' && c.ok)
+    if (turn < 2 && !placed) {
+      if (previewed) {
+        // It priced the cart and stopped for a yes: answer like a customer.
+        history.push({ role: 'user', text: 'yes please, go ahead and place it' })
+        continue
+      }
+      if (out.reply.trim().endsWith('?')) {
+        // It asked which one: a customer picks by delegating the choice.
+        history.push({ role: 'user', text: 'you pick, just order the best option that fits what I asked' })
+        continue
+      }
+    }
+    break
   }
 
   const orders = (await get('/api/orders', token)).orders as any[]
@@ -225,7 +267,10 @@ function dietAllows(diet: string, dish: Dish): boolean {
 }
 
 async function main() {
-  const selected = (only ? intents.filter((i) => String(i.id) === only) : intents).slice(0, limit)
+  const pool = only ? intents.filter((i) => String(i.id) === only) : intents
+  const from = Number(argValue('--from') || 0)
+  const to = argValue('--to') ? Number(argValue('--to')) : undefined
+  const selected = pool.slice(from, to ?? from + limit)
   console.log(`running ${selected.length} intents against ${base}\n`)
 
   const results: RunResult[] = []
@@ -237,7 +282,7 @@ async function main() {
         result = await runIntent(intent)
       } catch (e) {
         const message = e instanceof Error ? e.message : String(e)
-        if (!message.includes('429')) throw e
+        if (!/429|503|UNAVAILABLE/.test(message)) throw e
         process.stdout.write('(rate limited, waiting 30s) ')
         await new Promise((r) => setTimeout(r, 30000))
         result = await runIntent(intent)
@@ -289,7 +334,8 @@ async function main() {
     failures: results.filter((r) => !r.passed).map((r) => ({ id: r.id, failures: r.failures })),
   }
 
-  writeFileSync(path.join(process.cwd(), 'evals', 'results.json'), JSON.stringify({ summary, results }, null, 2))
+  const outBase = argValue('--out')
+  writeFileSync(path.join(process.cwd(), 'evals', `${outBase ?? 'results'}.json`), JSON.stringify({ summary, results }, null, 2))
 
   const rows = results
     .map(
@@ -314,7 +360,7 @@ Run ${summary.run_at} against ${summary.base}, ${summary.intents} intents.
 | --- | --- | --- | --- | --- | --- |
 ${rows}
 `
-  writeFileSync(path.join(process.cwd(), 'evals', 'RESULTS.md'), markdown)
+  writeFileSync(path.join(process.cwd(), 'evals', `${outBase ?? 'RESULTS'}.md`), markdown)
 
   console.log(`\n${passed}/${results.length} passed, ${violations} constraint violations, ${summary.avg_tool_calls} tool calls/intent, ${(avgLatency / 1000).toFixed(1)}s avg, $${cost.toFixed(4)} total`)
   console.log('wrote evals/results.json and evals/RESULTS.md')
