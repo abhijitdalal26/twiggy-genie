@@ -124,6 +124,7 @@ export const TOOL_DEFS = {
     schema: z.object({
       acknowledged_high_value: z.boolean().optional().describe('True only after the customer agreed to an order above Rs 2000'),
       acknowledged_over_budget: z.boolean().optional().describe('True only after the customer agreed to go over their usual budget'),
+      max_total: z.number().optional().describe('The maximum total the customer said out loud, for example 300 for "under 300". Pass it whenever they named one: the tool refuses to issue a confirmation above it.'),
     }),
     run: (user, args) =>
       guard(async () => {
@@ -131,6 +132,7 @@ export const TOOL_DEFS = {
         const preview = await previewOrder(user, cart, {
           acknowledgedHighValue: args.acknowledged_high_value,
           acknowledgedOverBudget: args.acknowledged_over_budget,
+          maxTotal: args.max_total,
         })
         return ok({
           confirmation_id: preview.confirmation_id,

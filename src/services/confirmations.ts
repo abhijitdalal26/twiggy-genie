@@ -36,7 +36,7 @@ export type PreviewResult = {
   confirmation_id: string | null
   expires_at: string | null
   cart: CartView
-  requires_confirmation: 'high_value' | 'over_budget' | null
+  requires_confirmation: 'high_value' | 'over_budget' | 'over_stated_cap' | null
   question: string | null
   blocked: string | null
 }
@@ -44,7 +44,7 @@ export type PreviewResult = {
 export async function previewOrder(
   user: User,
   cart: CartView,
-  opts: { acknowledgedHighValue?: boolean; acknowledgedOverBudget?: boolean } = {},
+  opts: { acknowledgedHighValue?: boolean; acknowledgedOverBudget?: boolean; maxTotal?: number | null } = {},
 ): Promise<PreviewResult> {
   if (cart.items.length === 0) {
     throw new AppError('empty_cart', 'The cart is empty, so there is nothing to preview.', 400)
@@ -54,6 +54,20 @@ export async function previewOrder(
   }
 
   const verdict = checkCartValue(user, cart.total)
+
+  // A cap the customer stated out loud ("under 300") is a hard limit: no
+  // confirmation id exists for a total above it, so the agent has to go back and
+  // ask rather than quietly spending more than it was told it could.
+  if (opts.maxTotal != null && cart.total > opts.maxTotal) {
+    return {
+      confirmation_id: null,
+      expires_at: null,
+      cart,
+      requires_confirmation: 'over_stated_cap',
+      question: `This comes to Rs ${cart.total.toLocaleString('en-IN')}, above the Rs ${opts.maxTotal.toLocaleString('en-IN')} you asked to stay under. Should I go ahead, or find something cheaper?`,
+      blocked: null,
+    }
+  }
 
   if (verdict.requiresHighValueAck && !opts.acknowledgedHighValue) {
     return {

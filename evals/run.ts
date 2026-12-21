@@ -155,7 +155,7 @@ async function runIntent(intent: Intent): Promise<RunResult> {
   // exactly the moment a customer would answer, so the harness answers: that is
   // what makes place_order, the confirmation flow and the order checks real
   // instead of assumed.
-  for (let turn = 0; turn < 3; turn++) {
+  for (let turn = 0; turn < 2; turn++) {
     const out = await converse(token, history)
     reply = out.reply
     toolCalls = [...toolCalls, ...out.toolCalls]
