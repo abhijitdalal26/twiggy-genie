@@ -152,7 +152,7 @@ Written honestly, because the walkthrough asks about it.
 | M3 MCP server, typed schemas, per-user auth, confirmation flow | done |
 | M4 Genie: multi-turn, one clarifying question, cart preview before ordering | done |
 | M5 Guardrails: allergens, diet, Rs 2,000, injected menu text | done |
-| M6 Evals: 25+ intents end to end with success, violations, tool calls, latency, cost | see `evals/` |
+| M6 Evals: 25+ intents end to end with success, violations, tool calls, latency, cost | `npm run evals`, see [Evals](#evals) |
 | G1 Streaming replies with a readable tool-call trace | done |
 | G2 Preference memory from past orders | not yet |
 | G3 Live order tracking pushed into the chat (SSE) | done |
@@ -163,7 +163,36 @@ Written honestly, because the walkthrough asks about it.
 
 ---
 
-## Repo map
+## Evals
+
+The harness in `evals/` runs the supplied intents end to end against a live deployment:
+one fresh user per intent from `POST /api/eval/token`, one conversation through Genie, then it
+reads the cart and the orders back and checks them **against the dataset**, not against the
+app's own guardrails. If the guardrails are broken the evals must say so, not agree with the bug.
+
+```bash
+BASE_URL=https://<host> npm run evals                 # all 40 intents
+BASE_URL=https://<host> npm run evals -- --limit 10   # a slice
+npx tsx evals/merge.ts                                # stitch sliced runs back together
+```
+
+It reports task success, constraint violations, average tool calls, average latency and cost
+per run, and it writes `evals/results.json` plus `evals/RESULTS.md`.
+
+Two things it does that matter more than the score:
+
+- **It answers like a customer.** If Genie asks which restaurant, the harness says "you pick,
+  just order the best option"; if it has priced the cart and stopped for a yes, the harness says
+  yes. Without that, every intent ends on a clarifying question and the order path is never
+  exercised - which is exactly the flaw the first run exposed.
+- **It caught a real bug.** With the customer turn in place, intent 1 placed a **Rs 315** order
+  for someone who asked to stay **under 300**. That is why `preview_order` now takes `max_total`
+  and refuses to issue a confirmation id above the cap the customer stated.
+
+Current numbers are in `evals/RESULTS.md` (regenerated on each run). The free Gemini tier
+throttles hard, so a full 40-intent pass is run in slices; any intent the provider refuses is
+reported as a harness error, never as a pass.
+
 
 ```
 db/schema.sql          the whole data model, commented
