@@ -24,7 +24,7 @@ import type { User } from '../services/users'
 
 export const CONFIRMATION_TTL_SECONDS = 300
 
-export function cartFingerprint(cart: Pick<CartView, 'items' | 'total'>): string {
+export function cartFingerprint(cart: { items: { dish_id: string; qty: number; unit_price: number }[]; total: number }): string {
   const lines = cart.items
     .map((i) => `${i.dish_id}:${i.qty}:${i.unit_price}`)
     .sort()
