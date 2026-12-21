@@ -31,7 +31,15 @@ export type GenieEvent =
   | { type: 'usage'; input_tokens: number; output_tokens: number; cost_usd: number; steps: number }
   | { type: 'error'; message: string }
 
-const MODEL = process.env.GENIE_MODEL || 'gemini-2.5-flash'
+/**
+ * Gemini retired gemini-2.5-flash for new keys, so the default is the current
+ * lite model. It is read per call, not at import time, so a deployment can change
+ * GENIE_MODEL without a rebuild.
+ */
+const DEFAULT_MODEL = 'gemini-3.1-flash-lite'
+function modelName(): string {
+  return process.env.GENIE_MODEL || DEFAULT_MODEL
+}
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models'
 const MAX_STEPS = 8
 
@@ -65,11 +73,11 @@ function declarations() {
   })
 }
 
-type GeminiPart = { text?: string; functionCall?: { name: string; args?: Record<string, unknown> } }
+type GeminiPart = { text?: string; functionCall?: { name: string; args?: Record<string, unknown> }; thoughtSignature?: string }
 type GeminiContent = { role: 'user' | 'model'; parts: GeminiPart[] }
 
 async function* streamTurn(apiKey: string, body: unknown): AsyncGenerator<{ text?: string; parts?: GeminiPart[]; usage?: any }> {
-  const res = await fetch(`${ENDPOINT}/${MODEL}:streamGenerateContent?alt=sse&key=${apiKey}`, {
+  const res = await fetch(`${ENDPOINT}/${modelName()}:streamGenerateContent?alt=sse&key=${apiKey}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
@@ -88,7 +96,8 @@ async function* streamTurn(apiKey: string, body: unknown): AsyncGenerator<{ text
   while (true) {
     const { done, value } = await reader.read()
     if (done) break
-    buffer += decoder.decode(value, { stream: true })
+    // Gemini frames SSE with CRLF; normalising first keeps the frame split simple.
+    buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n')
     const frames = buffer.split('\n\n')
     buffer = frames.pop() ?? ''
     for (const frame of frames) {
@@ -105,7 +114,9 @@ async function* streamTurn(apiKey: string, body: unknown): AsyncGenerator<{ text
         const parts: GeminiPart[] = json.candidates?.[0]?.content?.parts ?? []
         for (const part of parts) {
           if (part.text) yield { text: part.text }
-          if (part.functionCall) collected.push({ functionCall: part.functionCall })
+          // Keep the whole part, including thoughtSignature: Gemini expects it
+          // echoed back with the function call on the next turn.
+          if (part.functionCall) collected.push(part)
         }
         if (json.usageMetadata) usage = json.usageMetadata
       }

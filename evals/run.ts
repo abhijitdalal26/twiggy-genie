@@ -50,6 +50,9 @@ const args = process.argv.slice(2)
 const base = (process.env.BASE_URL || argValue('--base') || 'http://localhost:3000').replace(/\/$/, '')
 const limit = Number(argValue('--limit') || process.env.EVAL_LIMIT || 40)
 const only = argValue('--id')
+// The free Gemini tier rate-limits per minute, so the harness paces itself and
+// waits once when it is told to slow down, instead of recording a false failure.
+const delayMs = Number(argValue('--delay') || process.env.EVAL_DELAY_MS || 3000)
 
 function argValue(flag: string): string | undefined {
   const i = args.indexOf(flag)
@@ -229,7 +232,16 @@ async function main() {
   for (const intent of selected) {
     process.stdout.write(`intent ${String(intent.id).padStart(2)} `)
     try {
-      const result = await runIntent(intent)
+      let result: RunResult
+      try {
+        result = await runIntent(intent)
+      } catch (e) {
+        const message = e instanceof Error ? e.message : String(e)
+        if (!message.includes('429')) throw e
+        process.stdout.write('(rate limited, waiting 30s) ')
+        await new Promise((r) => setTimeout(r, 30000))
+        result = await runIntent(intent)
+      }
       results.push(result)
       console.log(result.passed ? 'PASS' : `FAIL  ${result.failures.join('; ')}`)
     } catch (e) {
@@ -252,6 +264,7 @@ async function main() {
       })
       console.log(`ERROR ${message}`)
     }
+    if (delayMs > 0) await new Promise((r) => setTimeout(r, delayMs))
   }
 
   const passed = results.filter((r) => r.passed).length
