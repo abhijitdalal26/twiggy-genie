@@ -188,7 +188,7 @@ export async function* runGenie(user: User, messages: ChatMessage[]): AsyncGener
 function summarise(name: string, data: any): string {
   switch (name) {
     case 'search_restaurants':
-      return `${Array.isArray(data) ? data.length : 0} restaurants`
+      return `${data?.count ?? (Array.isArray(data) ? data.length : 0)} restaurants`
     case 'get_menu':
       return `${data?.name ?? 'menu'}: ${data?.dishes?.length ?? 0} dishes`
     case 'add_to_cart':

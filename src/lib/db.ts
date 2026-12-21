@@ -28,9 +28,11 @@ async function client(): Promise<Client> {
   if (url) {
     if (!g.__twiggyPool) {
       const { Pool } = await import('pg')
-      // Neon and most managed Postgres need TLS; rejectUnauthorized:false keeps
-      // the pool working behind their proxy certificates.
-      const pool = new Pool({ connectionString: url, max: 5, ssl: { rejectUnauthorized: false } })
+      // Managed Postgres (Neon and friends) needs TLS behind its proxy
+      // certificates; a Postgres on localhost usually has TLS off, so it is
+      // only switched on for remote hosts.
+      const isLocal = /(^|@)(localhost|127\.0\.0\.1)/.test(url)
+      const pool = new Pool({ connectionString: url, max: 5, ssl: isLocal ? false : { rejectUnauthorized: false } })
       // pg runs a parameterless query through the simple protocol, which allows
       // several statements in one string (that is how the schema file runs).
       g.__twiggyPool = {

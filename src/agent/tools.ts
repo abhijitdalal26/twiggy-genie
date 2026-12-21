@@ -55,19 +55,20 @@ export const TOOL_DEFS = {
       limit: z.number().int().min(1).max(30).optional(),
     }),
     run: (user, args) =>
-      guard(async () =>
-        ok(
-          await searchRestaurants(user, {
-            query: args.query,
-            cuisine: args.cuisine,
-            city: args.city,
-            maxPrice: args.max_price,
-            minRating: args.min_rating,
-            maxEtaMinutes: args.max_eta_minutes,
-            limit: args.limit ?? 10,
-          }),
-        ),
-      ),
+      guard(async () => {
+        const hits = await searchRestaurants(user, {
+          query: args.query,
+          cuisine: args.cuisine,
+          city: args.city,
+          maxPrice: args.max_price,
+          minRating: args.min_rating,
+          maxEtaMinutes: args.max_eta_minutes,
+          limit: args.limit ?? 10,
+        })
+        // MCP requires structuredContent to be an object, and an object is also
+        // easier for a model to read than a bare list.
+        return ok({ city: args.city ?? user.city, count: hits.length, restaurants: hits })
+      }),
   },
 
   get_menu: {
