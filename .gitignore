@@ -1,0 +1,8 @@
+node_modules/
+.next/
+.pglite/
+.env
+.env*.local
+*.log
+.DS_Store
+evals/results.json

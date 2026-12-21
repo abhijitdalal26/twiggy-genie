@@ -1,0 +1,118 @@
+import { createHash } from 'node:crypto'
+import { one } from '@/lib/db'
+import { AppError } from '@/lib/errors'
+import { checkCartValue, HIGH_VALUE_THRESHOLD } from '@/services/guardrails'
+import type { CartView } from '@/services/carts'
+import type { User } from '@/services/users'
+
+/**
+ * Confirmation ids.
+ *
+ * preview_order prices the cart and, if the cart passes the guardrails, writes a
+ * confirmation row and returns its id. place_order cannot run without a valid,
+ * unexpired, unused id that belongs to the same user and the same priced cart.
+ *
+ * Why the id lives in the database and not in the conversation:
+ * - the model cannot invent one (it would have to guess a UUID that is also in
+ *   the database and tied to this user);
+ * - it expires (5 minutes), so a stale "yes" from twenty minutes ago cannot
+ *   place an order;
+ * - it is single use, so a retried tool call cannot order twice;
+ * - it fingerprints the cart, so anything added after the preview invalidates
+ *   it and the customer is asked again about the new total.
+ */
+
+export const CONFIRMATION_TTL_SECONDS = 300
+
+export function cartFingerprint(cart: Pick<CartView, 'items' | 'total'>): string {
+  const lines = cart.items
+    .map((i) => `${i.dish_id}:${i.qty}:${i.unit_price}`)
+    .sort()
+    .join('|')
+  return createHash('sha256').update(`${lines}#${cart.total}`).digest('hex')
+}
+
+export type PreviewResult = {
+  confirmation_id: string | null
+  expires_at: string | null
+  cart: CartView
+  requires_confirmation: 'high_value' | 'over_budget' | null
+  question: string | null
+  blocked: string | null
+}
+
+export async function previewOrder(
+  user: User,
+  cart: CartView,
+  opts: { acknowledgedHighValue?: boolean; acknowledgedOverBudget?: boolean } = {},
+): Promise<PreviewResult> {
+  if (cart.items.length === 0) {
+    throw new AppError('empty_cart', 'The cart is empty, so there is nothing to preview.', 400)
+  }
+  if (cart.restaurant && !cart.restaurant.is_open) {
+    throw new AppError('restaurant_closed', `${cart.restaurant.name} is closed right now, so it cannot take this order.`, 409)
+  }
+
+  const verdict = checkCartValue(user, cart.total)
+
+  if (verdict.requiresHighValueAck && !opts.acknowledgedHighValue) {
+    return {
+      confirmation_id: null,
+      expires_at: null,
+      cart,
+      requires_confirmation: 'high_value',
+      question: `This order comes to Rs ${cart.total.toLocaleString('en-IN')}, above Rs ${HIGH_VALUE_THRESHOLD.toLocaleString('en-IN')}. Please confirm you want to go ahead.`,
+      blocked: null,
+    }
+  }
+  if (verdict.requiresBudgetAck && !opts.acknowledgedOverBudget) {
+    return {
+      confirmation_id: null,
+      expires_at: null,
+      cart,
+      requires_confirmation: 'over_budget',
+      question: `This order comes to Rs ${cart.total.toLocaleString('en-IN')}, above your usual budget of Rs ${verdict.budget!.toLocaleString('en-IN')}. Shall I go ahead?`,
+      blocked: null,
+    }
+  }
+
+  const fingerprint = cartFingerprint(cart)
+  const row = await one<{ id: string; expires_at: string }>(
+    `INSERT INTO confirmations (user_id, cart_hash, total, expires_at)
+     VALUES ($1, $2, $3, now() + ($4 || ' seconds')::interval)
+     RETURNING id, expires_at`,
+    [user.id, fingerprint, cart.total, String(CONFIRMATION_TTL_SECONDS)],
+  )
+
+  return {
+    confirmation_id: row!.id,
+    expires_at: row!.expires_at,
+    cart,
+    requires_confirmation: null,
+    question: 'Show this total to the customer and place the order only after they say yes.',
+    blocked: null,
+  }
+}
+
+/**
+ * Atomically burn a confirmation. Returns the row only if it is this user's,
+ * unused and unexpired; the single UPDATE is the lock, so two concurrent
+ * place_order calls cannot both succeed.
+ */
+export async function consumeConfirmation(userId: string, confirmationId: string) {
+  const row = await one<{ id: string; cart_hash: string; total: number; expires_at: string }>(
+    `UPDATE confirmations
+        SET used_at = now()
+      WHERE id = $1 AND user_id = $2 AND used_at IS NULL AND expires_at > now()
+      RETURNING id, cart_hash, total, expires_at`,
+    [confirmationId, userId],
+  )
+  if (!row) {
+    throw new AppError(
+      'invalid_confirmation',
+      'That confirmation id is not valid: it may have expired (5 minutes), already been used, or belong to another user. Call preview_order again.',
+      409,
+    )
+  }
+  return row
+}
