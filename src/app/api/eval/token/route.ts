@@ -1,8 +1,8 @@
 import { z } from 'zod'
-import { errorResponse, json } from '@/lib/http'
-import { AppError } from '@/lib/errors'
-import { createUser, issueApiToken, publicUser } from '@/services/users'
-import { ensureReady } from '@/lib/bootstrap'
+import { errorResponse, json } from '../../../../lib/http'
+import { AppError } from '../../../../lib/errors'
+import { createUser, issueApiToken, publicUser } from '../../../../services/users'
+import { ensureReady } from '../../../../lib/bootstrap'
 
 /**
  * The evaluation entry point required by the contract.

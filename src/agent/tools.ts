@@ -1,10 +1,10 @@
 import { z } from 'zod'
-import { AppError } from '@/lib/errors'
-import { addToCart, getCartView, setCartItemQty } from '@/services/carts'
-import { previewOrder } from '@/services/confirmations'
-import { cancelOrder, getOrder, listOrders, placeOrder } from '@/services/orders'
-import { getMenu, searchRestaurants } from '@/services/restaurants'
-import type { User } from '@/services/users'
+import { AppError } from '../lib/errors'
+import { addToCart, getCartView, setCartItemQty } from '../services/carts'
+import { previewOrder } from '../services/confirmations'
+import { cancelOrder, getOrder, listOrders, placeOrder } from '../services/orders'
+import { getMenu, searchRestaurants } from '../services/restaurants'
+import type { User } from '../services/users'
 
 /**
  * One definition of the eight tools, used by both front doors.

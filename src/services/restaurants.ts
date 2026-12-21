@@ -1,7 +1,7 @@
-import { one, query } from '@/lib/db'
-import { etaMinutes, haversineKm, travelMinutes } from '@/lib/geo'
-import { AppError } from '@/lib/errors'
-import type { User } from '@/services/users'
+import { one, query } from '../lib/db'
+import { etaMinutes, haversineKm, travelMinutes } from '../lib/geo'
+import { AppError } from '../lib/errors'
+import type { User } from '../services/users'
 
 /**
  * Catalogue: search, menus, and the ETA the contract asks for.
@@ -190,7 +190,7 @@ export async function getMenu(user: User, restaurantId: string): Promise<{ resta
 
   const dishes = await query<Dish>('SELECT * FROM dishes WHERE restaurant_id = $1 ORDER BY price ASC', [restaurantId])
   const travel = travelMinutes(restaurant.lat, restaurant.lng, user.lat, user.lng)
-  const { dishAllowed } = await import('@/services/guardrails')
+  const { dishAllowed } = await import('../services/guardrails')
 
   const annotated: MenuDish[] = dishes.map((d) => {
     const allowed = dishAllowed(user, d)

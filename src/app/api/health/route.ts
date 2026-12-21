@@ -1,6 +1,6 @@
-import { one } from '@/lib/db'
-import { ensureReady } from '@/lib/bootstrap'
-import { json } from '@/lib/http'
+import { one } from '../../../lib/db'
+import { ensureReady } from '../../../lib/bootstrap'
+import { json } from '../../../lib/http'
 
 /** Readiness probe: creates the schema and loads the catalogue on first call. */
 export async function GET() {

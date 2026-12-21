@@ -1,5 +1,5 @@
-import { errorResponse, json, requireUser } from '@/lib/http'
-import { getMenu } from '@/services/restaurants'
+import { errorResponse, json, requireUser } from '../../../../../lib/http'
+import { getMenu } from '../../../../../services/restaurants'
 
 export const dynamic = 'force-dynamic'
 

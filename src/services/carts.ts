@@ -1,9 +1,9 @@
-import { one, query } from '@/lib/db'
-import { AppError } from '@/lib/errors'
-import { priceCart } from '@/lib/money'
-import { checkDishForUser } from '@/services/guardrails'
-import type { Dish, Restaurant } from '@/services/restaurants'
-import type { User } from '@/services/users'
+import { one, query } from '../lib/db'
+import { AppError } from '../lib/errors'
+import { priceCart } from '../lib/money'
+import { checkDishForUser } from '../services/guardrails'
+import type { Dish, Restaurant } from '../services/restaurants'
+import type { User } from '../services/users'
 
 /**
  * Carts.
@@ -81,7 +81,7 @@ export async function getCartView(user: User): Promise<CartView> {
     const restaurantId = rows[0].restaurant_id
     const r = await one<Restaurant>('SELECT * FROM restaurants WHERE id = $1', [restaurantId])
     if (r) {
-      const { travelMinutes, etaMinutes } = await import('@/lib/geo')
+      const { travelMinutes, etaMinutes } = await import('../lib/geo')
       const prep = Math.max(...rows.map((x) => x.prep_minutes))
       restaurant = {
         restaurant_id: r.id,

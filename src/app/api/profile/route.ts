@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { errorResponse, json, requireUser } from '@/lib/http'
-import { publicUser, updateProfile } from '@/services/users'
+import { errorResponse, json, requireUser } from '../../../lib/http'
+import { publicUser, updateProfile } from '../../../services/users'
 
 const Patch = z.object({
   name: z.string().optional(),

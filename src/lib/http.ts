@@ -1,7 +1,7 @@
-import { AppError } from '@/lib/errors'
-import { bearerFromHeader } from '@/lib/tokens'
-import { SESSION_COOKIE, userFromApiToken, userFromSession, type User } from '@/services/users'
-import { ensureReady } from '@/lib/bootstrap'
+import { AppError } from '../lib/errors'
+import { bearerFromHeader } from '../lib/tokens'
+import { SESSION_COOKIE, userFromApiToken, userFromSession, type User } from '../services/users'
+import { ensureReady } from '../lib/bootstrap'
 
 /** Read one cookie from a Request without pulling in the Next cookies() API. */
 export function readCookie(req: Request, name: string): string | null {

@@ -1,6 +1,6 @@
-import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
-import { buildMcpServer } from '@/mcp/tools'
-import { requestUser } from '@/lib/http'
+import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
+import { buildMcpServer } from '../../../mcp/tools'
+import { requestUser } from '../../../lib/http'
 
 /**
  * The MCP endpoint: POST /mcp (also reachable at /api/mcp).

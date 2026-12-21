@@ -1,6 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import { TOOL_DEFS, TOOL_NAMES, runTool } from '@/agent/tools'
-import type { User } from '@/services/users'
+import { TOOL_DEFS, TOOL_NAMES, runTool } from '../agent/tools'
+import type { User } from '../services/users'
 
 /**
  * The MCP server: the eight tools from the brief, each bound to one user.

@@ -1,5 +1,5 @@
-import { GuardrailError } from '@/lib/errors'
-import type { User } from '@/services/users'
+import { GuardrailError } from '../lib/errors'
+import type { User } from '../services/users'
 
 /**
  * Guardrails live here, in code that runs on every cart and order write.

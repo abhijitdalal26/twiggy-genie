@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { one, query } from '@/lib/db'
-import { createUser, findUserByEmail } from '@/services/users'
+import { one, query } from '../lib/db'
+import { createUser, findUserByEmail } from '../services/users'
 
 /**
  * Load the supplied catalogue into Postgres.

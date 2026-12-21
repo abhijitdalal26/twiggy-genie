@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { createSession, login, publicUser } from '@/services/users'
-import { errorResponse, json, sessionCookie } from '@/lib/http'
+import { createSession, login, publicUser } from '../../../../services/users'
+import { errorResponse, json, sessionCookie } from '../../../../lib/http'
 
 const Body = z.object({ email: z.string().email(), password: z.string() })
 

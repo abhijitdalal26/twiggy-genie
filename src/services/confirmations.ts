@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto'
-import { one } from '@/lib/db'
-import { AppError } from '@/lib/errors'
-import { checkCartValue, HIGH_VALUE_THRESHOLD } from '@/services/guardrails'
-import type { CartView } from '@/services/carts'
-import type { User } from '@/services/users'
+import { one } from '../lib/db'
+import { AppError } from '../lib/errors'
+import { checkCartValue, HIGH_VALUE_THRESHOLD } from '../services/guardrails'
+import type { CartView } from '../services/carts'
+import type { User } from '../services/users'
 
 /**
  * Confirmation ids.

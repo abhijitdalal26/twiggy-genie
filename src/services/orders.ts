@@ -1,12 +1,12 @@
-import { one, query } from '@/lib/db'
-import { AppError } from '@/lib/errors'
-import { etaMinutes, travelMinutes } from '@/lib/geo'
-import { canCancel, ORDER_FLOW, statusForElapsed, STATUS_AT_SECONDS, type OrderStatus } from '@/lib/lifecycle'
-import { cartFingerprint, consumeConfirmation } from '@/services/confirmations'
-import { clearCart, getCartView } from '@/services/carts'
-import { checkDishForUser, checkCartValue } from '@/services/guardrails'
-import type { Restaurant } from '@/services/restaurants'
-import type { User } from '@/services/users'
+import { one, query } from '../lib/db'
+import { AppError } from '../lib/errors'
+import { etaMinutes, travelMinutes } from '../lib/geo'
+import { canCancel, ORDER_FLOW, statusForElapsed, STATUS_AT_SECONDS, type OrderStatus } from '../lib/lifecycle'
+import { cartFingerprint, consumeConfirmation } from '../services/confirmations'
+import { clearCart, getCartView } from '../services/carts'
+import { checkDishForUser, checkCartValue } from '../services/guardrails'
+import type { Restaurant } from '../services/restaurants'
+import type { User } from '../services/users'
 
 /**
  * Orders and the status simulator.

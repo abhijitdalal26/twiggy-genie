@@ -1,5 +1,5 @@
-import { errorResponse, json, requireUser } from '@/lib/http'
-import { cancelOrder } from '@/services/orders'
+import { errorResponse, json, requireUser } from '../../../../../lib/http'
+import { cancelOrder } from '../../../../../services/orders'
 
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   try {

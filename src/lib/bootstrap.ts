@@ -1,5 +1,5 @@
-import { ensureSchema, isSeeded } from '@/lib/db'
-import { ensureDemoUser, seedCatalogue } from '@/lib/seed'
+import { ensureSchema, isSeeded } from '../lib/db'
+import { ensureDemoUser, seedCatalogue } from '../lib/seed'
 
 /**
  * First-request bootstrap.

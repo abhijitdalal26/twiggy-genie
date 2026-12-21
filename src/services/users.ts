@@ -1,7 +1,7 @@
-import { one, query } from '@/lib/db'
-import { findCity, jitterFromSeed } from '@/lib/cities'
-import { AppError } from '@/lib/errors'
-import { hashPassword, hashToken, newToken, verifyPassword } from '@/lib/tokens'
+import { one, query } from '../lib/db'
+import { findCity, jitterFromSeed } from '../lib/cities'
+import { AppError } from '../lib/errors'
+import { hashPassword, hashToken, newToken, verifyPassword } from '../lib/tokens'
 
 /**
  * Users, sessions and API tokens.

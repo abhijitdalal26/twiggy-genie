@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { listOrders, placeOrder } from '@/services/orders'
-import { errorResponse, json, requireUser } from '@/lib/http'
+import { listOrders, placeOrder } from '../../../services/orders'
+import { errorResponse, json, requireUser } from '../../../lib/http'
 
 export const dynamic = 'force-dynamic'
 

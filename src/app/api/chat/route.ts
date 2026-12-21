@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { runGenie, type ChatMessage } from '@/agent/genie'
-import { errorResponse, requireUser } from '@/lib/http'
+import { runGenie, type ChatMessage } from '../../../agent/genie'
+import { errorResponse, requireUser } from '../../../lib/http'
 
 /**
  * Genie's streaming endpoint.

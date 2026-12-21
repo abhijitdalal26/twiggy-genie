@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { addToCart, clearCart, getCartView, setCartItemQty } from '@/services/carts'
-import { errorResponse, json, requireUser } from '@/lib/http'
+import { addToCart, clearCart, getCartView, setCartItemQty } from '../../../services/carts'
+import { errorResponse, json, requireUser } from '../../../lib/http'
 
 export const dynamic = 'force-dynamic'
 

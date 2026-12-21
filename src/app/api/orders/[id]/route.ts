@@ -1,5 +1,5 @@
-import { errorResponse, json, requireUser } from '@/lib/http'
-import { getOrder } from '@/services/orders'
+import { errorResponse, json, requireUser } from '../../../../lib/http'
+import { getOrder } from '../../../../services/orders'
 
 export const dynamic = 'force-dynamic'
 

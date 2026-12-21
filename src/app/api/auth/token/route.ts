@@ -1,5 +1,5 @@
-import { errorResponse, json, requireUser } from '@/lib/http'
-import { issueApiToken } from '@/services/users'
+import { errorResponse, json, requireUser } from '../../../../lib/http'
+import { issueApiToken } from '../../../../services/users'
 
 /**
  * Mint (or rotate) an MCP bearer token for the signed-in user, so the

@@ -1,5 +1,5 @@
-import { errorResponse, requireUser } from '@/lib/http'
-import { getOrder } from '@/services/orders'
+import { errorResponse, requireUser } from '../../../../../lib/http'
+import { getOrder } from '../../../../../services/orders'
 
 /**
  * Live order tracking over Server-Sent Events (G3).

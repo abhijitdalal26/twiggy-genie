@@ -1,7 +1,7 @@
-import { toGeminiSchema } from '@/agent/schema'
-import { runTool, TOOL_DEFS, TOOL_NAMES } from '@/agent/tools'
-import { getCartView } from '@/services/carts'
-import type { User } from '@/services/users'
+import { toGeminiSchema } from '../agent/schema'
+import { runTool, TOOL_DEFS, TOOL_NAMES } from '../agent/tools'
+import { getCartView } from '../services/carts'
+import type { User } from '../services/users'
 
 /**
  * Genie: the in-app agent.
