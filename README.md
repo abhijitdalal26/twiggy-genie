@@ -156,8 +156,8 @@ Written honestly, because the walkthrough asks about it.
 | G1 Streaming replies with a readable tool-call trace | done |
 | G2 Preference memory from past orders | done: the last three orders go into the prompt (src/services/preferences.ts) |
 | G3 Live order tracking pushed into the chat (SSE) | done |
-| Bonus: voice in and out | not yet |
-| Bonus: Hinglish | not yet |
+| Bonus: voice in and out | done: browser speech recognition and speech synthesis in the composer |
+| Bonus: Hinglish | done: the agent answers in the register the customer writes in |
 | Bonus: group orders from a shared link | not yet |
 | Bonus: time-of-day or weather suggestions | not yet |
 

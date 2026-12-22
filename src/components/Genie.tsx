@@ -25,6 +25,8 @@ export default function Genie({ initialUser }: { initialUser: User }) {
   const [cart, setCart] = useState<Cart | null>(null)
   const [order, setOrder] = useState<OrderStatus | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [listening, setListening] = useState(false)
+  const [speakReplies, setSpeakReplies] = useState(false)
   const bottom = useRef<HTMLDivElement>(null)
   const history = useRef<{ role: 'user' | 'model'; text: string }[]>([])
 
@@ -49,6 +51,41 @@ export default function Genie({ initialUser }: { initialUser: User }) {
     es.onerror = () => es.close()
     return () => es.close()
   }, [order?.order_id])
+
+  /** Voice in: the browser's own recogniser, Indian English, so ordering can be spoken. */
+  function listen() {
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
+    if (!SR) {
+      setError('This browser has no speech recognition. Chrome and Edge do.')
+      return
+    }
+    const rec = new SR()
+    rec.lang = 'en-IN'
+    rec.interimResults = true
+    rec.continuous = false
+    rec.onresult = (event: any) => {
+      const text = Array.from(event.results)
+        .map((r: any) => r[0].transcript)
+        .join(' ')
+      setInput(text)
+    }
+    rec.onend = () => setListening(false)
+    rec.onerror = () => setListening(false)
+    setListening(true)
+    rec.start()
+  }
+
+  /** Voice out: read the reply back, so the whole loop can be hands free. */
+  function speak(text: string) {
+    if (!speakReplies || !text) return
+    try {
+      const utterance = new SpeechSynthesisUtterance(text.slice(0, 600))
+      utterance.lang = 'en-IN'
+      window.speechSynthesis.speak(utterance)
+    } catch {
+      /* speech is a bonus, never a blocker */
+    }
+  }
 
   async function send(text: string) {
     if (!text.trim() || busy) return
@@ -111,6 +148,7 @@ export default function Genie({ initialUser }: { initialUser: User }) {
         }
       }
       if (reply) history.current.push({ role: 'model', text: reply })
+      speak(reply)
       const cartRes = await fetch('/api/cart')
       setCart(await cartRes.json())
     } catch (e) {
@@ -161,6 +199,15 @@ export default function Genie({ initialUser }: { initialUser: User }) {
           {error && <div className="error" style={{ marginTop: 8 }}>{error}</div>}
 
           <div className="composer">
+            <button
+              className="ghost icon"
+              onClick={listen}
+              title={listening ? 'Listening...' : 'Order by voice'}
+              aria-label="Order by voice"
+              disabled={busy || listening}
+            >
+              {listening ? 'listening' : 'mic'}
+            </button>
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -169,6 +216,17 @@ export default function Genie({ initialUser }: { initialUser: User }) {
               disabled={busy}
             />
             <button onClick={() => send(input)} disabled={busy || !input.trim()}>Send</button>
+          </div>
+          <div className="row tiny muted" style={{ marginTop: 6 }}>
+            <label className="row" style={{ gap: 6 }}>
+              <input
+                type="checkbox"
+                checked={speakReplies}
+                onChange={(e) => setSpeakReplies(e.target.checked)}
+                style={{ width: 'auto' }}
+              />
+              Read replies aloud
+            </label>
           </div>
         </div>
       </section>
