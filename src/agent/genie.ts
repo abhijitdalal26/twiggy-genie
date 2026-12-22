@@ -85,16 +85,35 @@ function declarations() {
 type GeminiPart = { text?: string; functionCall?: { name: string; args?: Record<string, unknown> }; thoughtSignature?: string }
 type GeminiContent = { role: 'user' | 'model'; parts: GeminiPart[] }
 
-async function* streamTurn(apiKey: string, body: unknown): AsyncGenerator<{ text?: string; parts?: GeminiPart[]; usage?: any }> {
-  const res = await fetch(`${ENDPOINT}/${modelName()}:streamGenerateContent?alt=sse&key=${apiKey}`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-  if (!res.ok || !res.body) {
+/**
+ * Open the model stream, waiting out a rate limit or a demand spike.
+ *
+ * A free-tier key answers 429 for a minute at a time and 503 during a spike.
+ * Passing that straight to the customer turns a slow answer into a dead turn,
+ * so a busy key waits: two short retries, then one longer one, then the error
+ * is real and the customer is told.
+ */
+async function openStream(apiKey: string, body: unknown): Promise<Response> {
+  const waits = [4000, 12000, 25000]
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(`${ENDPOINT}/${modelName()}:streamGenerateContent?alt=sse&key=${apiKey}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    if (res.ok && res.body) return res
     const detail = await res.text().catch(() => '')
-    throw new Error(`Gemini ${res.status}: ${detail.slice(0, 300)}`)
+    const retryable = res.status === 429 || res.status === 503
+    if (!retryable || attempt >= waits.length) {
+      throw new Error(`Gemini ${res.status}: ${detail.slice(0, 300)}`)
+    }
+    await new Promise((r) => setTimeout(r, waits[attempt]))
   }
+}
+
+async function* streamTurn(apiKey: string, body: unknown): AsyncGenerator<{ text?: string; parts?: GeminiPart[]; usage?: any }> {
+  const res = await openStream(apiKey, body)
+  if (!res.body) throw new Error('Gemini returned an empty stream')
 
   const reader = res.body.getReader()
   const decoder = new TextDecoder()
