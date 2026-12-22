@@ -128,7 +128,7 @@ export const TOOL_DEFS = {
 
   preview_order: {
     description:
-      'Price the cart and get a single-use confirmation id that expires in 5 minutes. Always show the total and wait for the customer to say yes before calling place_order. Above Rs 2000, above the customer budget, or above a cap they named, no id is issued until you pass acknowledged_high_value, acknowledged_over_budget or acknowledged_over_cap, which you may only do after the customer actually agreed to that total.',
+      'Price the cart and get a single-use confirmation id that expires in 5 minutes. Always show the total and wait for the customer to say yes before calling place_order. Above Rs 2000, above the customer budget, or above a cap they named, no id is issued until you pass acknowledged_high_value, acknowledged_over_budget or acknowledged_over_cap, which you may only do after the customer actually agreed to that total. If the result carries requires_confirmation, stop and put that question to the customer: do not keep searching in the same turn.',
     schema: z.object({
       acknowledged_high_value: z.boolean().optional().describe('True only after the customer agreed to an order above Rs 2000'),
       acknowledged_over_budget: z.boolean().optional().describe('True only after the customer agreed to go over their usual budget'),

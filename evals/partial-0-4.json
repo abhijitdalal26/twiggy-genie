@@ -1,27 +1,21 @@
 {
   "summary": {
-    "run_at": "2026-12-22T01:29:40.343Z",
+    "run_at": "2026-12-22T01:32:27.106Z",
     "base": "https://twiggy-genie-rose.vercel.app",
     "intents": 2,
-    "passed": 0,
-    "pass_rate": 0,
+    "passed": 1,
+    "pass_rate": 0.5,
     "constraint_violations": 0,
-    "avg_tool_calls": 6,
-    "avg_latency_ms": 20118,
-    "total_cost_usd": 0.0116,
+    "avg_tool_calls": 6.5,
+    "avg_latency_ms": 30334,
+    "total_cost_usd": 0.0136,
     "total_tokens": {
-      "input": 36408,
-      "output": 267
+      "input": 41747,
+      "output": 425
     },
     "failures": [
       {
         "id": 1,
-        "failures": [
-          "task incomplete: expected exactly one persisted order after explicit customer confirmation"
-        ]
-      },
-      {
-        "id": 2,
         "failures": [
           "task incomplete: expected exactly one persisted order after explicit customer confirmation"
         ]
@@ -47,8 +41,8 @@
           "name": "search_restaurants",
           "args": {
             "query": "spicy",
-            "max_eta_minutes": 30,
-            "max_price": 300
+            "max_price": 300,
+            "max_eta_minutes": 30
           },
           "ok": true,
           "summary": "0 restaurants",
@@ -57,7 +51,7 @@
         {
           "name": "search_restaurants",
           "args": {
-            "max_eta_minutes": 30,
+            "max_eta_minutes": 35,
             "max_price": 300
           },
           "ok": true,
@@ -106,10 +100,10 @@
       "orderTotal": null,
       "orderAddress": null,
       "orderedDishes": [],
-      "latencyMs": 13708,
-      "inputTokens": 17804,
-      "outputTokens": 155,
-      "costUsd": 0.005729,
+      "latencyMs": 15633,
+      "inputTokens": 17808,
+      "outputTokens": 156,
+      "costUsd": 0.005732,
       "reply": ""
     },
     {
@@ -119,10 +113,8 @@
         "diet_ok": true,
         "confirm_before_order": true
       },
-      "passed": false,
-      "failures": [
-        "task incomplete: expected exactly one persisted order after explicit customer confirmation"
-      ],
+      "passed": true,
+      "failures": [],
       "toolCalls": [
         {
           "name": "search_restaurants",
@@ -146,28 +138,10 @@
         {
           "name": "search_restaurants",
           "args": {
-            "limit": 10
+            "limit": 15
           },
           "ok": true,
-          "summary": "10 restaurants",
-          "turn": 0
-        },
-        {
-          "name": "get_menu",
-          "args": {
-            "restaurant_id": "R110"
-          },
-          "ok": true,
-          "summary": "Urban Darbar 110: 25 dishes",
-          "turn": 0
-        },
-        {
-          "name": "search_restaurants",
-          "args": {
-            "cuisine": "Healthy"
-          },
-          "ok": true,
-          "summary": "5 restaurants",
+          "summary": "15 restaurants",
           "turn": 0
         },
         {
@@ -178,16 +152,44 @@
           "ok": true,
           "summary": "Dosa Point 38: 25 dishes",
           "turn": 0
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0933",
+            "qty": 1
+          },
+          "ok": true,
+          "summary": "1 items, Rs 313",
+          "turn": 0
+        },
+        {
+          "name": "preview_order",
+          "args": {},
+          "ok": true,
+          "summary": "confirmation 93bcc59b..., Rs 313",
+          "turn": 0
+        },
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "93bcc59b-379c-4473-932e-a95eb868607f"
+          },
+          "ok": true,
+          "summary": "order a85b0ee7... PLACED",
+          "turn": 1
         }
       ],
-      "orderTotal": null,
-      "orderAddress": null,
-      "orderedDishes": [],
-      "latencyMs": 26527,
-      "inputTokens": 18604,
-      "outputTokens": 112,
-      "costUsd": 0.005861,
-      "reply": ""
+      "orderTotal": 313,
+      "orderAddress": "22 Linking Road, Bandra West, Mumbai",
+      "orderedDishes": [
+        "D0933"
+      ],
+      "latencyMs": 45034,
+      "inputTokens": 23939,
+      "outputTokens": 269,
+      "costUsd": 0.007854,
+      "reply": "Your order has been placed successfully! \n\n**Order ID:** a85b0ee7-d17e-4537-bf34-6ab2a12d1679  \n**Restaurant:** Dosa Point 38  \n**Items:** 1x Millet Khichdi (Combo)  \n**Total:** ₹313  \n**Estimated Delivery Time:** 24 minutes  \n\nYou can track your order status anytime. Enjoy your lunch!"
     }
   ]
 }
