@@ -154,7 +154,7 @@ Written honestly, because the walkthrough asks about it.
 | M5 Guardrails: allergens, diet, Rs 2,000, injected menu text | done |
 | M6 Evals: 25+ intents end to end with success, violations, tool calls, latency, cost | `npm run evals`, see [Evals](#evals) |
 | G1 Streaming replies with a readable tool-call trace | done |
-| G2 Preference memory from past orders | not yet |
+| G2 Preference memory from past orders | done: the last three orders go into the prompt (src/services/preferences.ts) |
 | G3 Live order tracking pushed into the chat (SSE) | done |
 | Bonus: voice in and out | not yet |
 | Bonus: Hinglish | not yet |

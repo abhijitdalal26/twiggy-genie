@@ -1,6 +1,7 @@
 import { toGeminiSchema } from '../agent/schema'
 import { runTool, TOOL_DEFS, TOOL_NAMES } from '../agent/tools'
 import { getCartView } from '../services/carts'
+import { orderHistorySummary } from '../services/preferences'
 import type { User } from '../services/users'
 
 /**
@@ -47,12 +48,13 @@ const MAX_STEPS = 6
 const PRICE_IN_PER_M = 0.3
 const PRICE_OUT_PER_M = 2.5
 
-export function systemPrompt(user: User): string {
+export function systemPrompt(user: User, memory: string | null = null): string {
   const allergens = user.allergens.length ? user.allergens.join(', ') : 'none'
   return [
     'You are Genie, the ordering assistant inside Twiggy, a food delivery app in India.',
     `The customer is in ${user.city}, address: ${user.address_line}.`,
     `Their profile: diet ${user.diet}; allergens ${allergens}; usual budget ${user.budget ? `Rs ${user.budget}` : 'not set'}.`,
+    ...(memory ? ['', memory] : []),
     '',
     'How to work:',
     '- Use the tools for every fact. Never invent a restaurant, a dish, a price or an ETA.',
@@ -135,6 +137,7 @@ export async function* runGenie(user: User, messages: ChatMessage[]): AsyncGener
   }
 
   const contents: GeminiContent[] = messages.map((m) => ({ role: m.role, parts: [{ text: m.text }] }))
+  const memory = await orderHistorySummary(user)
   let inputTokens = 0
   let outputTokens = 0
   let steps = 0
@@ -142,7 +145,7 @@ export async function* runGenie(user: User, messages: ChatMessage[]): AsyncGener
   for (let step = 0; step < MAX_STEPS; step++) {
     steps++
     const body = {
-      systemInstruction: { parts: [{ text: systemPrompt(user) }] },
+      systemInstruction: { parts: [{ text: systemPrompt(user, memory) }] },
       contents,
       tools: [{ functionDeclarations: declarations() }],
       generationConfig: { temperature: 0.4, maxOutputTokens: 1024 },

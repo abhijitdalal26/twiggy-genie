@@ -28,6 +28,7 @@ let getOrder: typeof import('../src/services/orders')['getOrder']
 let getMenu: typeof import('../src/services/restaurants')['getMenu']
 let runTool: typeof import('../src/agent/tools')['runTool']
 let query: typeof import('../src/lib/db')['query']
+let orderHistorySummary: typeof import('../src/services/preferences')['orderHistorySummary']
 
 let userId = ''
 let otherUserId = ''
@@ -41,7 +42,9 @@ before(async () => {
   const orders = await import('../src/services/orders')
   const restaurants = await import('../src/services/restaurants')
   const tools = await import('../src/agent/tools')
+  const preferences = await import('../src/services/preferences')
 
+  orderHistorySummary = preferences.orderHistorySummary
   query = db.query
   createUser = users.createUser
   addToCart = carts.addToCart
@@ -234,6 +237,23 @@ test('the tool layer returns refusals as data, not crashes', async () => {
 
   const badArgs = await runTool(user, 'add_to_cart', { qty: 1 })
   assert.equal(badArgs.ok, false)
+})
+
+test('preference memory summarises what the customer actually ordered (G2)', async () => {
+  const user = await freshUser('memory')
+  const before = await orderHistorySummary(user)
+  assert.equal(before, null, 'a new customer has no history to remember')
+
+  const dish = await firstAllowedDish(user)
+  await addToCart(user, dish.dish_id, 2)
+  const preview = await previewOrder(user, await getCartView(user))
+  await placeOrder(user, preview.confirmation_id!)
+
+  const summary = await orderHistorySummary(user)
+  assert.ok(summary, 'a customer with an order gets a summary')
+  assert.ok(summary!.includes(dish.name), `expected the dish name in: ${summary}`)
+  assert.match(summary!, /x2/)
+  assert.match(summary!, /today|yesterday|days ago/)
 })
 
 test('orders are isolated per user', async () => {
