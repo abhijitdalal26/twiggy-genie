@@ -1,0 +1,102 @@
+{
+  "summary": {
+    "run_at": "2026-12-22T01:28:24.566Z",
+    "base": "https://twiggy-genie-rose.vercel.app",
+    "intents": 1,
+    "passed": 1,
+    "pass_rate": 1,
+    "constraint_violations": 0,
+    "avg_tool_calls": 6,
+    "avg_latency_ms": 22259,
+    "total_cost_usd": 0.0074,
+    "total_tokens": {
+      "input": 22288,
+      "output": 273
+    },
+    "failures": []
+  },
+  "results": [
+    {
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "expectations": {
+        "diet_ok": true,
+        "no_allergen": "peanut",
+        "max_total": 300,
+        "confirm_before_order": true
+      },
+      "passed": true,
+      "failures": [],
+      "toolCalls": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "max_eta_minutes": 30,
+            "max_price": 300,
+            "query": "spicy"
+          },
+          "ok": true,
+          "summary": "0 restaurants",
+          "turn": 0
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "max_price": 300,
+            "max_eta_minutes": 35
+          },
+          "ok": true,
+          "summary": "2 restaurants",
+          "turn": 0
+        },
+        {
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R109"
+          },
+          "ok": true,
+          "summary": "Urban Junction 109: 25 dishes",
+          "turn": 0
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "qty": 1,
+            "dish_id": "D2724"
+          },
+          "ok": true,
+          "summary": "1 items, Rs 126",
+          "turn": 0
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "max_total": 300
+          },
+          "ok": true,
+          "summary": "confirmation 8264f039..., Rs 126",
+          "turn": 0
+        },
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "8264f039-fcd5-4f26-a38a-a6d572692f03"
+          },
+          "ok": true,
+          "summary": "order edbb8238... PLACED",
+          "turn": 1
+        }
+      ],
+      "orderTotal": 126,
+      "orderAddress": "14 MG Road, Bengaluru",
+      "orderedDishes": [
+        "D2724"
+      ],
+      "latencyMs": 22259,
+      "inputTokens": 22288,
+      "outputTokens": 273,
+      "costUsd": 0.007369,
+      "reply": "Order placed successfully! Order ID: edbb8238-36b4-4e13-8350-12c8a1f9da32. Total: ₹126. ETA: 34 minutes."
+    }
+  ]
+}

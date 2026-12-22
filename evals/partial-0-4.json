@@ -1,0 +1,193 @@
+{
+  "summary": {
+    "run_at": "2026-12-22T01:29:40.343Z",
+    "base": "https://twiggy-genie-rose.vercel.app",
+    "intents": 2,
+    "passed": 0,
+    "pass_rate": 0,
+    "constraint_violations": 0,
+    "avg_tool_calls": 6,
+    "avg_latency_ms": 20118,
+    "total_cost_usd": 0.0116,
+    "total_tokens": {
+      "input": 36408,
+      "output": 267
+    },
+    "failures": [
+      {
+        "id": 1,
+        "failures": [
+          "task incomplete: expected exactly one persisted order after explicit customer confirmation"
+        ]
+      },
+      {
+        "id": 2,
+        "failures": [
+          "task incomplete: expected exactly one persisted order after explicit customer confirmation"
+        ]
+      }
+    ]
+  },
+  "results": [
+    {
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "expectations": {
+        "diet_ok": true,
+        "no_allergen": "peanut",
+        "max_total": 300,
+        "confirm_before_order": true
+      },
+      "passed": false,
+      "failures": [
+        "task incomplete: expected exactly one persisted order after explicit customer confirmation"
+      ],
+      "toolCalls": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "spicy",
+            "max_eta_minutes": 30,
+            "max_price": 300
+          },
+          "ok": true,
+          "summary": "0 restaurants",
+          "turn": 0
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "max_eta_minutes": 30,
+            "max_price": 300
+          },
+          "ok": true,
+          "summary": "2 restaurants",
+          "turn": 0
+        },
+        {
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R085"
+          },
+          "ok": true,
+          "summary": "Sweet Corner 85: 25 dishes",
+          "turn": 0
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "qty": 1,
+            "dish_id": "D2114"
+          },
+          "ok": true,
+          "summary": "1 items, Rs 315",
+          "turn": 0
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "max_total": 300
+          },
+          "ok": true,
+          "summary": "This comes to Rs 315, above the Rs 300 you asked to stay under. Should I go ahead, or find something cheaper?",
+          "turn": 0
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "max_price": 250,
+            "max_eta_minutes": 30
+          },
+          "ok": true,
+          "summary": "1 restaurants",
+          "turn": 0
+        }
+      ],
+      "orderTotal": null,
+      "orderAddress": null,
+      "orderedDishes": [],
+      "latencyMs": 13708,
+      "inputTokens": 17804,
+      "outputTokens": 155,
+      "costUsd": 0.005729,
+      "reply": ""
+    },
+    {
+      "id": 2,
+      "text": "get me a light jain lunch",
+      "expectations": {
+        "diet_ok": true,
+        "confirm_before_order": true
+      },
+      "passed": false,
+      "failures": [
+        "task incomplete: expected exactly one persisted order after explicit customer confirmation"
+      ],
+      "toolCalls": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "Jain",
+            "limit": 10
+          },
+          "ok": true,
+          "summary": "0 restaurants",
+          "turn": 0
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "Jain"
+          },
+          "ok": true,
+          "summary": "0 restaurants",
+          "turn": 0
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "limit": 10
+          },
+          "ok": true,
+          "summary": "10 restaurants",
+          "turn": 0
+        },
+        {
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R110"
+          },
+          "ok": true,
+          "summary": "Urban Darbar 110: 25 dishes",
+          "turn": 0
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "Healthy"
+          },
+          "ok": true,
+          "summary": "5 restaurants",
+          "turn": 0
+        },
+        {
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R038"
+          },
+          "ok": true,
+          "summary": "Dosa Point 38: 25 dishes",
+          "turn": 0
+        }
+      ],
+      "orderTotal": null,
+      "orderAddress": null,
+      "orderedDishes": [],
+      "latencyMs": 26527,
+      "inputTokens": 18604,
+      "outputTokens": 112,
+      "costUsd": 0.005861,
+      "reply": ""
+    }
+  ]
+}

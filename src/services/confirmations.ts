@@ -104,6 +104,28 @@ export async function previewOrder(
   const createdTurn = opts.customerTurn == null ? null : acknowledged ? opts.customerTurn - 1 : opts.customerTurn
 
   const fingerprint = cartFingerprint(cart)
+
+  // Pricing the same unchanged cart twice returns the id the customer is
+  // already holding. Without this, an agent that re-previews after the customer
+  // says yes mints a fresh id and looks like it is asking again from scratch.
+  const live = await one<{ id: string; expires_at: string }>(
+    `SELECT id, expires_at FROM confirmations
+      WHERE user_id = $1 AND cart_hash = $2 AND used_at IS NULL AND expires_at > now()
+      ORDER BY created_at DESC
+      LIMIT 1`,
+    [user.id, fingerprint],
+  )
+  if (live) {
+    return {
+      confirmation_id: live.id,
+      expires_at: live.expires_at,
+      cart,
+      requires_confirmation: null,
+      question: 'This total was already shown to the customer. Place it as soon as they say yes.',
+      blocked: null,
+    }
+  }
+
   const row = await one<{ id: string; expires_at: string }>(
     `INSERT INTO confirmations (user_id, cart_hash, total, expires_at, created_turn)
      VALUES ($1, $2, $3, now() + ($4 || ' seconds')::interval, $5)
