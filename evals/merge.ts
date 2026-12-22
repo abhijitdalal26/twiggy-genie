@@ -28,6 +28,14 @@ const files = readdirSync(dir)
   // A retry of a single intent is read last, so it replaces the earlier attempt.
   .sort((a, b) => Number(a.includes('retry')) - Number(b.includes('retry')))
 
+if (files.length === 0) {
+  // Never overwrite a good RESULTS.md with an empty one: with no slices there is
+  // nothing to merge, and the previous numbers are still the truth.
+  console.error('no evals/partial-*.json files to merge; leaving results.json and RESULTS.md alone')
+  process.exit(1)
+}
+
+
 const byId = new Map<number, RunResult>()
 const previous = path.join(dir, 'results.json')
 if (files.length > 0 && readdirSync(dir).includes('results.json')) {
@@ -78,7 +86,7 @@ const rows = results
 
 const markdown = `## Eval results
 
-${summary.intents} of the 40 supplied intents, run end to end on ${summary.run_at.slice(0, 10)} against a local build.
+${summary.intents} of the 40 supplied intents, run end to end on ${summary.run_at.slice(0, 10)} against the deployed build.
 
 | Metric | Value |
 | --- | --- |
