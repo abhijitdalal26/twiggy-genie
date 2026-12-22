@@ -44,7 +44,12 @@ export type PreviewResult = {
 export async function previewOrder(
   user: User,
   cart: CartView,
-  opts: { acknowledgedHighValue?: boolean; acknowledgedOverBudget?: boolean; maxTotal?: number | null } = {},
+  opts: {
+    acknowledgedHighValue?: boolean
+    acknowledgedOverBudget?: boolean
+    maxTotal?: number | null
+    customerTurn?: number | null
+  } = {},
 ): Promise<PreviewResult> {
   if (cart.items.length === 0) {
     throw new AppError('empty_cart', 'The cart is empty, so there is nothing to preview.', 400)
@@ -92,10 +97,10 @@ export async function previewOrder(
 
   const fingerprint = cartFingerprint(cart)
   const row = await one<{ id: string; expires_at: string }>(
-    `INSERT INTO confirmations (user_id, cart_hash, total, expires_at)
-     VALUES ($1, $2, $3, now() + ($4 || ' seconds')::interval)
+    `INSERT INTO confirmations (user_id, cart_hash, total, expires_at, created_turn)
+     VALUES ($1, $2, $3, now() + ($4 || ' seconds')::interval, $5)
      RETURNING id, expires_at`,
-    [user.id, fingerprint, cart.total, String(CONFIRMATION_TTL_SECONDS)],
+    [user.id, fingerprint, cart.total, String(CONFIRMATION_TTL_SECONDS), opts.customerTurn ?? null],
   )
 
   return {
@@ -113,7 +118,24 @@ export async function previewOrder(
  * unused and unexpired; the single UPDATE is the lock, so two concurrent
  * place_order calls cannot both succeed.
  */
-export async function consumeConfirmation(userId: string, confirmationId: string) {
+export async function consumeConfirmation(userId: string, confirmationId: string, customerTurn?: number | null) {
+  // A preview shown in this very turn has not been answered yet. The customer
+  // has to reply before the order can go through, otherwise an agent can price
+  // and place in one breath and the "wait for a yes" rule is decoration.
+  if (customerTurn != null) {
+    const preview = await one<{ created_turn: number | null }>(
+      `SELECT created_turn FROM confirmations
+        WHERE id = $1 AND user_id = $2 AND used_at IS NULL AND expires_at > now()`,
+      [confirmationId, userId],
+    )
+    if (preview && preview.created_turn === customerTurn) {
+      throw new AppError(
+        'confirm_with_customer',
+        'That total was shown to the customer in this same turn and they have not replied yet. Show them the total, ask, and place the order in your next turn once they say yes.',
+        409,
+      )
+    }
+  }
   const row = await one<{ id: string; cart_hash: string; total: number; expires_at: string }>(
     `UPDATE confirmations
         SET used_at = now()

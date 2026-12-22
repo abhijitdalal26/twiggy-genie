@@ -98,8 +98,10 @@ CREATE TABLE IF NOT EXISTS confirmations (
   total         INTEGER NOT NULL,
   expires_at    TIMESTAMPTZ NOT NULL,
   used_at       TIMESTAMPTZ,
-  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  created_turn  INTEGER                            -- how many customer messages existed when this preview was shown
 );
+ALTER TABLE confirmations ADD COLUMN IF NOT EXISTS created_turn INTEGER;
 
 CREATE TABLE IF NOT EXISTS orders (
   id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),

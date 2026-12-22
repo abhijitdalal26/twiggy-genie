@@ -52,7 +52,7 @@ export type OrderView = {
   next_status: { status: string; in_seconds: number } | null
 }
 
-export async function placeOrder(user: User, confirmationId: string): Promise<OrderView> {
+export async function placeOrder(user: User, confirmationId: string, customerTurn?: number | null): Promise<OrderView> {
   const cart = await getCartView(user)
   if (cart.items.length === 0) throw new AppError('empty_cart', 'The cart is empty.', 400)
   if (!cart.restaurant) throw new AppError('empty_cart', 'The cart is empty.', 400)
@@ -79,7 +79,7 @@ export async function placeOrder(user: User, confirmationId: string): Promise<Or
 
   // Burn the confirmation first: if anything below fails, the id is spent and
   // the caller must preview again, which is the safe direction.
-  const confirmation = await consumeConfirmation(user.id, confirmationId)
+  const confirmation = await consumeConfirmation(user.id, confirmationId, customerTurn)
   const fingerprint = cartFingerprint(cart)
   if (confirmation.cart_hash !== fingerprint || confirmation.total !== cart.total) {
     throw new AppError('cart_changed', 'The cart changed after the preview, so the confirmation no longer matches. Call preview_order again.', 409)

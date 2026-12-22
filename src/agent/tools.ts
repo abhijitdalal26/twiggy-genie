@@ -20,10 +20,18 @@ import type { User } from '../services/users'
 
 export type ToolResult = { ok: true; data: unknown } | { ok: false; error: string; message: string; details?: unknown }
 
+/**
+ * Where a tool call came from. Genie passes the number of customer messages in
+ * the conversation so far, which lets a confirmation remember which turn showed
+ * it; an outside MCP client passes nothing, because the turn boundary there is
+ * the client's own conversation and not something we can see.
+ */
+export type ToolContext = { customerTurn?: number | null }
+
 type ToolDef = {
   description: string
   schema: z.ZodObject<any>
-  run: (user: User, args: any) => Promise<ToolResult>
+  run: (user: User, args: any, ctx: ToolContext) => Promise<ToolResult>
 }
 
 const ok = (data: unknown): ToolResult => ({ ok: true, data })
@@ -126,13 +134,14 @@ export const TOOL_DEFS = {
       acknowledged_over_budget: z.boolean().optional().describe('True only after the customer agreed to go over their usual budget'),
       max_total: z.number().optional().describe('The maximum total the customer said out loud, for example 300 for "under 300". Pass it whenever they named one: the tool refuses to issue a confirmation above it.'),
     }),
-    run: (user, args) =>
+    run: (user, args, ctx) =>
       guard(async () => {
         const cart = await getCartView(user)
         const preview = await previewOrder(user, cart, {
           acknowledgedHighValue: args.acknowledged_high_value,
           acknowledgedOverBudget: args.acknowledged_over_budget,
           maxTotal: args.max_total,
+          customerTurn: ctx.customerTurn ?? null,
         })
         return ok({
           confirmation_id: preview.confirmation_id,
@@ -154,7 +163,7 @@ export const TOOL_DEFS = {
     description:
       'Place the order with the confirmation id from preview_order. Fails if the id is missing, expired, already used, from another customer, or if the cart changed after the preview.',
     schema: z.object({ confirmation_id: z.string().describe('The id returned by preview_order') }),
-    run: (user, args) => guard(async () => ok(await placeOrder(user, args.confirmation_id))),
+    run: (user, args, ctx) => guard(async () => ok(await placeOrder(user, args.confirmation_id, ctx.customerTurn ?? null))),
   },
 
   track_order: {
@@ -183,12 +192,12 @@ export const TOOL_DEFS = {
 export type ToolName = keyof typeof TOOL_DEFS
 export const TOOL_NAMES = Object.keys(TOOL_DEFS) as ToolName[]
 
-export async function runTool(user: User, name: string, args: Record<string, unknown>): Promise<ToolResult> {
+export async function runTool(user: User, name: string, args: Record<string, unknown>, ctx: ToolContext = {}): Promise<ToolResult> {
   const def = (TOOL_DEFS as Record<string, ToolDef>)[name]
   if (!def) return { ok: false, error: 'unknown_tool', message: `No tool named ${name}. Available: ${TOOL_NAMES.join(', ')}` }
   const parsed = def.schema.safeParse(args ?? {})
   if (!parsed.success) {
     return { ok: false, error: 'bad_arguments', message: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ') }
   }
-  return def.run(user, parsed.data)
+  return def.run(user, parsed.data, ctx)
 }

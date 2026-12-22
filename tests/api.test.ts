@@ -104,6 +104,27 @@ test('preview issues a confirmation id and place spends it once', async () => {
   await assert.rejects(() => placeOrder(user, preview.confirmation_id!), /not valid/)
 })
 
+test('an order cannot be placed in the same turn that priced it', async () => {
+  const user = await freshUser('same-turn')
+  const dish = await firstAllowedDish(user)
+  await addToCart(user, dish.dish_id, 1)
+
+  const preview = await runTool(user, 'preview_order', {}, { customerTurn: 2 })
+  assert.equal(preview.ok, true)
+  const confirmationId = preview.ok ? (preview.data as any).confirmation_id : null
+  assert.ok(confirmationId, 'the preview should still issue an id')
+
+  // The customer has not replied yet: the id exists but is not spendable.
+  const tooSoon = await runTool(user, 'place_order', { confirmation_id: confirmationId }, { customerTurn: 2 })
+  assert.equal(tooSoon.ok, false)
+  assert.match(tooSoon.ok ? '' : tooSoon.message, /same turn/)
+
+  // The next thing the customer says is the yes, so now it goes through.
+  const placed = await runTool(user, 'place_order', { confirmation_id: confirmationId }, { customerTurn: 3 })
+  assert.equal(placed.ok, true)
+  assert.equal(placed.ok ? (placed.data as any).status : null, 'PLACED')
+})
+
 test('a confirmation belongs to one user only', async () => {
   const owner = await freshUser('owner')
   const thief = await freshUser('thief')

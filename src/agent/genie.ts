@@ -140,6 +140,9 @@ export async function* runGenie(user: User, messages: ChatMessage[]): AsyncGener
   }
 
   const contents: GeminiContent[] = messages.map((m) => ({ role: m.role, parts: [{ text: m.text }] }))
+  // How many things the customer has actually said. A confirmation remembers
+  // this number, so an order cannot be placed in the same turn that priced it.
+  const customerTurn = messages.filter((m) => m.role === 'user').length
   const memory = await orderHistorySummary(user)
   let inputTokens = 0
   let outputTokens = 0
@@ -173,7 +176,7 @@ export async function* runGenie(user: User, messages: ChatMessage[]): AsyncGener
       const name = call.functionCall?.name ?? ''
       const args = (call.functionCall?.args ?? {}) as Record<string, unknown>
       yield { type: 'tool_call', name, args }
-      const result = await runTool(user, name, args)
+      const result = await runTool(user, name, args, { customerTurn })
       const summary = result.ok ? summarise(name, result.data) : result.message
       yield { type: 'tool_result', name, ok: result.ok, summary }
 
