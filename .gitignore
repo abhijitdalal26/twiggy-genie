@@ -9,3 +9,4 @@ evals/results.json
 .pgurl
 .vercel
 .env*
+evals/partial-*.json
