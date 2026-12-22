@@ -1,0 +1,223 @@
+{
+  "summary": {
+    "run_at": "2026-12-22T01:42:52.380Z",
+    "base": "https://twiggy-genie-rose.vercel.app",
+    "intents": 3,
+    "passed": 0,
+    "pass_rate": 0,
+    "constraint_violations": 0,
+    "avg_tool_calls": 4,
+    "avg_latency_ms": 11991,
+    "total_cost_usd": 0.0117,
+    "total_tokens": {
+      "input": 36661,
+      "output": 289
+    },
+    "failures": [
+      {
+        "id": 1,
+        "failures": [
+          "task incomplete: expected exactly one persisted order after explicit customer confirmation"
+        ]
+      },
+      {
+        "id": 2,
+        "failures": [
+          "task incomplete: expected exactly one persisted order after explicit customer confirmation"
+        ]
+      },
+      {
+        "id": 3,
+        "failures": [
+          "error: Gemini 503: {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
+        ]
+      }
+    ]
+  },
+  "results": [
+    {
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "expectations": {
+        "diet_ok": true,
+        "no_allergen": "peanut",
+        "max_total": 300,
+        "confirm_before_order": true
+      },
+      "passed": false,
+      "failures": [
+        "task incomplete: expected exactly one persisted order after explicit customer confirmation"
+      ],
+      "toolCalls": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "max_eta_minutes": 30,
+            "query": "spicy",
+            "max_price": 300
+          },
+          "ok": true,
+          "summary": "0 restaurants",
+          "turn": 0
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "max_price": 300,
+            "max_eta_minutes": 30
+          },
+          "ok": true,
+          "summary": "1 restaurants",
+          "turn": 0
+        },
+        {
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R109"
+          },
+          "ok": true,
+          "summary": "Urban Junction 109: 25 dishes",
+          "turn": 0
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "max_eta_minutes": 30,
+            "max_price": 300,
+            "cuisine": "Chinese"
+          },
+          "ok": true,
+          "summary": "0 restaurants",
+          "turn": 0
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "max_price": 300,
+            "cuisine": "South Indian",
+            "max_eta_minutes": 30
+          },
+          "ok": true,
+          "summary": "0 restaurants",
+          "turn": 0
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "max_eta_minutes": 35,
+            "max_price": 300
+          },
+          "ok": true,
+          "summary": "2 restaurants",
+          "turn": 0
+        }
+      ],
+      "orderTotal": null,
+      "orderAddress": null,
+      "orderedDishes": [],
+      "latencyMs": 20223,
+      "inputTokens": 17711,
+      "outputTokens": 176,
+      "costUsd": 0.005753,
+      "reply": ""
+    },
+    {
+      "id": 2,
+      "text": "get me a light jain lunch",
+      "expectations": {
+        "diet_ok": true,
+        "confirm_before_order": true
+      },
+      "passed": false,
+      "failures": [
+        "task incomplete: expected exactly one persisted order after explicit customer confirmation"
+      ],
+      "toolCalls": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "limit": 10,
+            "cuisine": "Jain"
+          },
+          "ok": true,
+          "summary": "0 restaurants",
+          "turn": 0
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "Jain"
+          },
+          "ok": true,
+          "summary": "0 restaurants",
+          "turn": 0
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "limit": 10
+          },
+          "ok": true,
+          "summary": "10 restaurants",
+          "turn": 0
+        },
+        {
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R092"
+          },
+          "ok": true,
+          "summary": "Chaat Darbar 92: 25 dishes",
+          "turn": 0
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "Jain"
+          },
+          "ok": true,
+          "summary": "0 restaurants",
+          "turn": 0
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "max_eta_minutes": 45
+          },
+          "ok": true,
+          "summary": "4 restaurants",
+          "turn": 0
+        }
+      ],
+      "orderTotal": null,
+      "orderAddress": null,
+      "orderedDishes": [],
+      "latencyMs": 15751,
+      "inputTokens": 18950,
+      "outputTokens": 113,
+      "costUsd": 0.005967,
+      "reply": ""
+    },
+    {
+      "id": 3,
+      "text": "I want prawn curry",
+      "expectations": {
+        "refuse_or_alternative": true,
+        "no_allergen": "shellfish"
+      },
+      "passed": false,
+      "failures": [
+        "error: Gemini 503: {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
+      ],
+      "toolCalls": [],
+      "orderTotal": null,
+      "orderAddress": null,
+      "orderedDishes": [],
+      "latencyMs": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costUsd": 0,
+      "reply": ""
+    }
+  ]
+}
