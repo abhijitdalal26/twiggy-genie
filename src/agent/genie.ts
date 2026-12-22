@@ -1,6 +1,7 @@
 import { toGeminiSchema } from '../agent/schema'
 import { runTool, TOOL_DEFS, TOOL_NAMES } from '../agent/tools'
 import { getCartView } from '../services/carts'
+import { openConfirmation } from '../services/confirmations'
 import { orderHistorySummary } from '../services/preferences'
 import type { User } from '../services/users'
 
@@ -132,6 +133,35 @@ async function* streamTurn(apiKey: string, body: unknown): AsyncGenerator<{ text
   yield { parts: collected, usage }
 }
 
+/**
+ * What is already true for this customer, written into the prompt.
+ *
+ * The conversation sent back to the model is text only, so on the next turn it
+ * cannot see the tool results that built the cart. Without this it re-searches
+ * and re-adds the same dish, which is how an "yes please" once turned a one-dosa
+ * order into two. With it, a yes can be spent on the total that was shown.
+ */
+async function currentState(user: User, customerTurn: number): Promise<string> {
+  const lines: string[] = []
+  const cart = await getCartView(user)
+  if (cart.items.length) {
+    const items = cart.items.map((i) => `${i.qty} x ${i.name} (${i.dish_id}) at Rs ${i.unit_price}`).join('; ')
+    lines.push(`Cart right now: ${items} from ${cart.restaurant?.name ?? 'unknown'}, total Rs ${cart.total}. Do not add these again.`)
+  } else {
+    lines.push('Cart right now: empty.')
+  }
+  const open = await openConfirmation(user.id)
+  if (open) {
+    const shownEarlier = open.created_turn == null || open.created_turn < customerTurn
+    lines.push(
+      shownEarlier
+        ? `A confirmation for Rs ${open.total} was already shown to the customer and is still valid: id ${open.id}. If they have just said yes, call place_order with that id now.`
+        : `A confirmation for Rs ${open.total} was issued in this turn: id ${open.id}. Show the total and wait for their reply before placing it.`,
+    )
+  }
+  return lines.join('\n')
+}
+
 export async function* runGenie(user: User, messages: ChatMessage[]): AsyncGenerator<GenieEvent> {
   const apiKey = process.env.GOOGLE_API_KEY
   if (!apiKey) {
@@ -144,6 +174,7 @@ export async function* runGenie(user: User, messages: ChatMessage[]): AsyncGener
   // this number, so an order cannot be placed in the same turn that priced it.
   const customerTurn = messages.filter((m) => m.role === 'user').length
   const memory = await orderHistorySummary(user)
+  const state = await currentState(user, customerTurn)
   let inputTokens = 0
   let outputTokens = 0
   let steps = 0
@@ -151,7 +182,7 @@ export async function* runGenie(user: User, messages: ChatMessage[]): AsyncGener
   for (let step = 0; step < MAX_STEPS; step++) {
     steps++
     const body = {
-      systemInstruction: { parts: [{ text: systemPrompt(user, memory) }] },
+      systemInstruction: { parts: [{ text: systemPrompt(user, memory) + (state ? `\n\n${state}` : '') }] },
       contents,
       tools: [{ functionDeclarations: declarations() }],
       generationConfig: { temperature: 0.4, maxOutputTokens: 1024 },

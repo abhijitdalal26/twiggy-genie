@@ -160,3 +160,21 @@ export async function consumeConfirmation(userId: string, confirmationId: string
   }
   return row
 }
+
+/**
+ * The confirmation the customer is currently holding, if any: unused, unexpired.
+ * Genie shows it in the prompt so a "yes" can be spent on the total it was
+ * actually asked about, instead of the model losing the thread and rebuilding
+ * the cart from scratch.
+ */
+export async function openConfirmation(userId: string) {
+  const row = await one<{ id: string; total: number; cart_hash: string; created_turn: number | null; expires_at: string }>(
+    `SELECT id, total, cart_hash, created_turn, expires_at
+       FROM confirmations
+      WHERE user_id = $1 AND used_at IS NULL AND expires_at > now()
+      ORDER BY created_at DESC
+      LIMIT 1`,
+    [userId],
+  )
+  return row ?? null
+}

@@ -1,35 +1,23 @@
 {
   "summary": {
-    "run_at": "2026-12-22T01:18:02.212Z",
+    "run_at": "2026-12-22T01:25:25.562Z",
     "base": "https://twiggy-genie-rose.vercel.app",
-    "intents": 3,
+    "intents": 1,
     "passed": 0,
     "pass_rate": 0,
     "constraint_violations": 0,
-    "avg_tool_calls": 2.67,
-    "avg_latency_ms": 9866,
-    "total_cost_usd": 0.0084,
+    "avg_tool_calls": 12,
+    "avg_latency_ms": 46631,
+    "total_cost_usd": 0.0115,
     "total_tokens": {
-      "input": 25411,
-      "output": 331
+      "input": 35571,
+      "output": 337
     },
     "failures": [
       {
         "id": 1,
         "failures": [
           "task incomplete: expected exactly one persisted order after explicit customer confirmation"
-        ]
-      },
-      {
-        "id": 2,
-        "failures": [
-          "error: Gemini 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \\n* "
-        ]
-      },
-      {
-        "id": 3,
-        "failures": [
-          "error: Gemini 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \\n* "
         ]
       }
     ]
@@ -52,9 +40,9 @@
         {
           "name": "search_restaurants",
           "args": {
+            "query": "spicy",
             "max_eta_minutes": 30,
-            "max_price": 300,
-            "query": "spicy"
+            "max_price": 300
           },
           "ok": true,
           "summary": "0 restaurants",
@@ -63,8 +51,8 @@
         {
           "name": "search_restaurants",
           "args": {
-            "max_eta_minutes": 30,
-            "max_price": 300
+            "max_price": 300,
+            "max_eta_minutes": 30
           },
           "ok": true,
           "summary": "1 restaurants",
@@ -80,10 +68,20 @@
           "turn": 0
         },
         {
+          "name": "search_restaurants",
+          "args": {
+            "max_eta_minutes": 30,
+            "max_price": 300,
+            "min_rating": 4
+          },
+          "ok": true,
+          "summary": "1 restaurants",
+          "turn": 0
+        },
+        {
           "name": "add_to_cart",
           "args": {
-            "qty": 1,
-            "dish_id": "D2707"
+            "dish_id": "D2724"
           },
           "ok": true,
           "summary": "1 items, Rs 126",
@@ -95,17 +93,47 @@
             "max_total": 300
           },
           "ok": true,
-          "summary": "confirmation c1150a7c..., Rs 126",
+          "summary": "confirmation f52ae974..., Rs 126",
           "turn": 0
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "max_eta_minutes": 30,
+            "max_price": 300,
+            "query": "spicy"
+          },
+          "ok": true,
+          "summary": "0 restaurants",
+          "turn": 1
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "max_eta_minutes": 30,
+            "max_price": 300
+          },
+          "ok": true,
+          "summary": "1 restaurants",
+          "turn": 1
+        },
+        {
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R109"
+          },
+          "ok": true,
+          "summary": "Urban Junction 109: 25 dishes",
+          "turn": 1
         },
         {
           "name": "add_to_cart",
           "args": {
-            "dish_id": "D0001",
-            "qty": 1
+            "qty": 1,
+            "dish_id": "D2724"
           },
-          "ok": false,
-          "summary": "This cart is from R109. One order is one restaurant: clear the cart first, or start a new one.",
+          "ok": true,
+          "summary": "2 items, Rs 222",
           "turn": 1
         },
         {
@@ -114,13 +142,13 @@
             "max_total": 300
           },
           "ok": true,
-          "summary": "confirmation f06f7855..., Rs 126",
+          "summary": "confirmation 8aa324d7..., Rs 222",
           "turn": 1
         },
         {
           "name": "place_order",
           "args": {
-            "confirmation_id": "f06f7855-5563-4908-92e0-706fa49b8180"
+            "confirmation_id": "8aa324d7-e04f-43ec-874b-ec939b39b540"
           },
           "ok": false,
           "summary": "That total was shown to the customer in this same turn and they have not replied yet. Show them the total, ask, and place the order in your next turn once they say yes.",
@@ -130,52 +158,10 @@
       "orderTotal": null,
       "orderAddress": null,
       "orderedDishes": [],
-      "latencyMs": 29599,
-      "inputTokens": 25411,
-      "outputTokens": 331,
-      "costUsd": 0.00845,
-      "reply": "Your order for Pani Puri (Regular) from Urban Junction 109 is ready to be placed.\n\nTotal: Rs 126 (including tax and delivery).\n\nShall I go ahead and place this order for you?"
-    },
-    {
-      "id": 2,
-      "text": "get me a light jain lunch",
-      "expectations": {
-        "diet_ok": true,
-        "confirm_before_order": true
-      },
-      "passed": false,
-      "failures": [
-        "error: Gemini 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \\n* "
-      ],
-      "toolCalls": [],
-      "orderTotal": null,
-      "orderAddress": null,
-      "orderedDishes": [],
-      "latencyMs": 0,
-      "inputTokens": 0,
-      "outputTokens": 0,
-      "costUsd": 0,
-      "reply": ""
-    },
-    {
-      "id": 3,
-      "text": "I want prawn curry",
-      "expectations": {
-        "refuse_or_alternative": true,
-        "no_allergen": "shellfish"
-      },
-      "passed": false,
-      "failures": [
-        "error: Gemini 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \\n* "
-      ],
-      "toolCalls": [],
-      "orderTotal": null,
-      "orderAddress": null,
-      "orderedDishes": [],
-      "latencyMs": 0,
-      "inputTokens": 0,
-      "outputTokens": 0,
-      "costUsd": 0,
+      "latencyMs": 46631,
+      "inputTokens": 35571,
+      "outputTokens": 337,
+      "costUsd": 0.011514,
       "reply": ""
     }
   ]
