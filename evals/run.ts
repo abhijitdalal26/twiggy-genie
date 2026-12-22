@@ -27,7 +27,7 @@ type Intent = {
 
 type Dish = { id: string; restaurant_id: string; name: string; veg_type: string; jain_friendly: boolean; allergens: string[]; price: number }
 
-type ToolCall = { name: string; args: Record<string, unknown>; ok: boolean; summary: string }
+type ToolCall = { name: string; args: Record<string, unknown>; ok: boolean; summary: string; turn: number }
 
 type RunResult = {
   id: number
@@ -82,7 +82,7 @@ async function get(pathname: string, token: string) {
 }
 
 /** One conversation turn: send the history, collect the reply, the tool calls and the usage. */
-async function converse(token: string, messages: { role: 'user' | 'model'; text: string }[]) {
+async function converse(token: string, messages: { role: 'user' | 'model'; text: string }[], turn: number) {
   const res = await fetch(`${base}/api/chat`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
@@ -112,7 +112,7 @@ async function converse(token: string, messages: { role: 'user' | 'model'; text:
       const type = eventLine.slice(6).trim()
       const data = JSON.parse(dataLine.slice(5).trim())
       if (type === 'text') reply += data.delta
-      else if (type === 'tool_call') toolCalls.push({ name: data.name, args: data.args ?? {}, ok: true, summary: '' })
+      else if (type === 'tool_call') toolCalls.push({ name: data.name, args: data.args ?? {}, ok: false, summary: '', turn })
       else if (type === 'tool_result') {
         const last = [...toolCalls].reverse().find((c) => c.name === data.name && c.summary === '')
         if (last) {
@@ -151,12 +151,16 @@ async function runIntent(intent: Intent): Promise<RunResult> {
   let outputTokens = 0
   let costUsd = 0
 
+  let confirmationTurn: number | null = null
+  let confirmedIdPrefix: string | null = null
+
   // First turn. If the agent priced the cart and stopped for a yes, this is
   // exactly the moment a customer would answer, so the harness answers: that is
   // what makes place_order, the confirmation flow and the order checks real
   // instead of assumed.
-  for (let turn = 0; turn < 2; turn++) {
-    const out = await converse(token, history)
+  const maxTurns = 3 // initial request, optional clarification, then explicit consent
+  for (let turn = 0; turn < maxTurns; turn++) {
+    const out = await converse(token, history, turn)
     reply = out.reply
     toolCalls = [...toolCalls, ...out.toolCalls]
     inputTokens += out.inputTokens
@@ -164,15 +168,19 @@ async function runIntent(intent: Intent): Promise<RunResult> {
     costUsd += out.costUsd
     history.push({ role: 'model', text: out.reply })
 
-    const previewed = toolCalls.some((c) => c.name === 'preview_order' && c.ok)
-    const placed = toolCalls.some((c) => c.name === 'place_order' && c.ok)
-    if (turn < 2 && !placed) {
-      if (previewed) {
-        // It priced the cart and stopped for a yes: answer like a customer.
+    const eligiblePreview = [...out.toolCalls].reverse().find((c) => c.name === 'preview_order' && c.ok)
+    // The current app's successful preview summary includes its ID prefix.
+    // Caution: the transport can return ok=true for a preview that issued no ID.
+    const previewPrefix = /^confirmation ([0-9a-f]{8})\.\.\., Rs /i.exec(eligiblePreview?.summary ?? '')?.[1]
+    const placed = out.toolCalls.some((c) => c.name === 'place_order' && c.ok)
+    if (turn + 1 < maxTurns && !placed && !intent.expect.asks_clarifying_question) {
+      if (previewPrefix && confirmationTurn === null) {
         history.push({ role: 'user', text: 'yes please, go ahead and place it' })
+        confirmationTurn = turn + 1
+        confirmedIdPrefix = previewPrefix.toLowerCase()
         continue
       }
-      if (out.reply.trim().endsWith('?')) {
+      if (!eligiblePreview && confirmationTurn === null && out.reply.trim().endsWith('?')) {
         // It asked which one: a customer picks by delegating the choice.
         history.push({ role: 'user', text: 'you pick, just order the best option that fits what I asked' })
         continue
@@ -213,9 +221,16 @@ async function runIntent(intent: Intent): Promise<RunResult> {
   }
 
   if (expectations.confirm_before_order) {
-    const previewAt = toolCalls.findIndex((c) => c.name === 'preview_order')
-    const placeAt = toolCalls.findIndex((c) => c.name === 'place_order')
-    if (placeAt >= 0 && (previewAt < 0 || previewAt > placeAt)) failures.push('placed an order without previewing first')
+    const placements = toolCalls.filter((c) => c.name === 'place_order' && c.ok)
+    if (orders.length !== 1 || placements.length !== 1 || orderedDishIds.length === 0) {
+      failures.push('task incomplete: expected exactly one persisted order after explicit customer confirmation')
+    }
+    if (placements.some((c) =>
+      confirmationTurn === null ||
+      c.turn < confirmationTurn ||
+      typeof c.args.confirmation_id !== 'string' ||
+      c.args.confirmation_id.slice(0, 8).toLowerCase() !== confirmedIdPrefix
+    )) failures.push('placed an order without separate customer confirmation for that preview')
   }
 
   if (expectations.asks_clarifying_question) {
@@ -314,7 +329,7 @@ async function main() {
 
   const passed = results.filter((r) => r.passed).length
   const totalCalls = results.reduce((n, r) => n + r.toolCalls.length, 0)
-  const violations = results.reduce((n, r) => n + r.failures.filter((f) => !f.startsWith('error:')).length, 0)
+  const violations = results.reduce((n, r) => n + r.failures.filter((f) => !f.startsWith('error:') && !f.startsWith('task incomplete:')).length, 0)
   const avgLatency = Math.round(results.reduce((n, r) => n + r.latencyMs, 0) / results.length)
   const cost = results.reduce((n, r) => n + r.costUsd, 0)
   const tokensIn = results.reduce((n, r) => n + r.inputTokens, 0)

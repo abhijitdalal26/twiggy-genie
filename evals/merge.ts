@@ -45,7 +45,7 @@ for (const file of files) {
 
 const results = [...byId.values()].sort((a, b) => a.id - b.id)
 const passed = results.filter((r) => r.passed).length
-const violations = results.reduce((n, r) => n + r.failures.filter((f) => !f.startsWith('error:')).length, 0)
+const violations = results.reduce((n, r) => n + r.failures.filter((f) => !f.startsWith('error:') && !f.startsWith('task incomplete:')).length, 0)
 const errors = results.filter((r) => r.failures.some((f) => f.startsWith('error:'))).length
 const calls = results.reduce((n, r) => n + r.toolCalls.length, 0)
 const latency = Math.round(results.reduce((n, r) => n + r.latencyMs, 0) / results.length)
