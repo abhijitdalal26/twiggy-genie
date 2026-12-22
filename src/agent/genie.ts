@@ -204,6 +204,7 @@ export async function* runGenie(user: User, messages: ChatMessage[]): AsyncGener
     // The model asked for tools: run them, feed the results back, go again.
     contents.push({ role: 'model', parts: calls })
     const responses: GeminiPart[] = []
+    let questionToCustomer: string | null = null
     for (const call of calls) {
       const name = call.functionCall?.name ?? ''
       const args = (call.functionCall?.args ?? {}) as Record<string, unknown>
@@ -211,6 +212,16 @@ export async function* runGenie(user: User, messages: ChatMessage[]): AsyncGener
       const result = await runTool(user, name, args, { customerTurn })
       const summary = result.ok ? summarise(name, result.data) : result.message
       yield { type: 'tool_result', name, ok: result.ok, summary }
+
+      // preview_order answering with a question instead of an id means the total
+      // needs the customer's word: over their cap, over their budget, or above
+      // the high-value line. The turn ends there. Left to itself the model often
+      // keeps searching for something cheaper and never asks, so the loop asks
+      // on its behalf and stops.
+      if (result.ok && name === 'preview_order') {
+        const data = result.data as { confirmation_id?: string | null; question?: string | null }
+        if (!data?.confirmation_id && data?.question) questionToCustomer = data.question
+      }
 
       if (result.ok && ['add_to_cart', 'view_cart', 'preview_order'].includes(name)) {
         yield { type: 'cart', cart: await getCartView(user) }
@@ -227,6 +238,11 @@ export async function* runGenie(user: User, messages: ChatMessage[]): AsyncGener
       } as GeminiPart)
     }
     contents.push({ role: 'user', parts: responses })
+
+    if (questionToCustomer) {
+      yield { type: 'text', delta: questionToCustomer }
+      break
+    }
   }
 
   yield {
