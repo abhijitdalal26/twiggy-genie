@@ -10,3 +10,5 @@ evals/results.json
 .vercel
 .env*
 evals/partial-*.json
+evals/partial-*.md
+evals/archive/
