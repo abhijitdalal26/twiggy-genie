@@ -189,9 +189,17 @@ Two things it does that matter more than the score:
   for someone who asked to stay **under 300**. That is why `preview_order` now takes `max_total`
   and refuses to issue a confirmation id above the cap the customer stated.
 
-Current numbers are in `evals/RESULTS.md` (regenerated on each run). The free Gemini tier
-throttles hard, so a full 40-intent pass is run in slices; any intent the provider refuses is
-reported as a harness error, never as a pass.
+**Latest numbers** (`evals/RESULTS.md`, 22 Dec 2026, against the live deployment at
+`https://twiggy-genie-rose.vercel.app`): 10 of the 40 intents run so far, **9 passed, 1 failed,
+0 constraint violations**, 6.0 tool calls and 22.1s per intent, $0.077 of Gemini usage. The one
+failure is intent 1: the agent priced a cart over the customer's Rs 300 cap, then spent its turn
+searching for something cheaper instead of putting the question to the customer, so no order was
+placed.
+
+The run is partial because the free Gemini tier rate-limits this key after a few hundred
+requests a day, and each intent costs about six model calls. Slices are run as the quota allows
+and stitched with `evals/merge.ts`; an intent the provider refuses is reported as a harness
+error, never as a pass. Nothing here is rounded up: a truthful 10 of 40 beats a flattering 40.
 
 
 ```
