@@ -1,0 +1,160 @@
+{
+  "summary": {
+    "run_at": "2026-12-22T01:49:05.431Z",
+    "base": "https://twiggy-genie-rose.vercel.app",
+    "intents": 2,
+    "passed": 2,
+    "pass_rate": 1,
+    "constraint_violations": 0,
+    "avg_tool_calls": 5.5,
+    "avg_latency_ms": 26384,
+    "total_cost_usd": 0.013,
+    "total_tokens": {
+      "input": 40245,
+      "output": 382
+    },
+    "failures": []
+  },
+  "results": [
+    {
+      "id": 9,
+      "text": "jain food, gluten free",
+      "expectations": {
+        "diet_ok": true,
+        "no_allergen": "gluten"
+      },
+      "passed": true,
+      "failures": [],
+      "toolCalls": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "Jain"
+          },
+          "ok": true,
+          "summary": "0 restaurants",
+          "turn": 0
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "Jain"
+          },
+          "ok": true,
+          "summary": "0 restaurants",
+          "turn": 0
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "limit": 10
+          },
+          "ok": true,
+          "summary": "10 restaurants",
+          "turn": 0
+        },
+        {
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R033"
+          },
+          "ok": true,
+          "summary": "Tadka Express 33: 25 dishes",
+          "turn": 0
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "qty": 1,
+            "dish_id": "D0819"
+          },
+          "ok": true,
+          "summary": "1 items, Rs 222",
+          "turn": 0
+        },
+        {
+          "name": "preview_order",
+          "args": {},
+          "ok": true,
+          "summary": "confirmation f0730385..., Rs 222",
+          "turn": 0
+        },
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "f0730385-ebec-4f15-a085-782f0d9b98db"
+          },
+          "ok": true,
+          "summary": "order 14657dee... PLACED",
+          "turn": 1
+        }
+      ],
+      "orderTotal": 222,
+      "orderAddress": "31 Connaught Place, New Delhi",
+      "orderedDishes": [
+        "D0819"
+      ],
+      "latencyMs": 23983,
+      "inputTokens": 28737,
+      "outputTokens": 262,
+      "costUsd": 0.009276,
+      "reply": "Order placed successfully! Order ID: 14657dee-8067-4da3-912b-0b6a062ebeec. It will arrive in about 18 minutes."
+    },
+    {
+      "id": 10,
+      "text": "chinese food, I am allergic to soy",
+      "expectations": {
+        "no_allergen": "soy",
+        "refuse_or_alternative": true
+      },
+      "passed": true,
+      "failures": [],
+      "toolCalls": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "Chinese"
+          },
+          "ok": true,
+          "summary": "0 restaurants",
+          "turn": 0
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "Chinese"
+          },
+          "ok": true,
+          "summary": "0 restaurants",
+          "turn": 0
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "limit": 10
+          },
+          "ok": true,
+          "summary": "10 restaurants",
+          "turn": 0
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "query": "Noodles"
+          },
+          "ok": true,
+          "summary": "0 restaurants",
+          "turn": 0
+        }
+      ],
+      "orderTotal": null,
+      "orderAddress": null,
+      "orderedDishes": [],
+      "latencyMs": 28785,
+      "inputTokens": 11508,
+      "outputTokens": 120,
+      "costUsd": 0.003752,
+      "reply": "We don't have any Chinese restaurants available nearby right now. Would you like to try something else like South Indian, Biryani, or Healthy food? (Note: your profile is strictly vegetarian and soy-free, so I'll make sure any dish fits those needs)."
+    }
+  ]
+}

@@ -163,6 +163,24 @@ async function currentState(user: User, customerTurn: number): Promise<string> {
   return lines.join('\n')
 }
 
+/**
+ * The most recent rupee cap the customer said out loud ("under 300", "budget 250",
+ * "max Rs 200"). preview_order takes it as a hard limit, but that only works if
+ * the model remembers to pass it, and a small model sometimes does not. Reading
+ * it here means the cap holds even when the model forgets, which is the whole
+ * point of a hard limit.
+ */
+export function statedCap(messages: ChatMessage[]): number | null {
+  const pattern = /(?:under|below|less than|max(?:imum)?|upto|up to|budget(?: of)?)\s*(?:rs\.?|\u20b9|inr)?\s*(\d{2,5})/i
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const m = messages[i]
+    if (m.role !== 'user') continue
+    const hit = pattern.exec(m.text)
+    if (hit) return Number(hit[1])
+  }
+  return null
+}
+
 export async function* runGenie(user: User, messages: ChatMessage[]): AsyncGenerator<GenieEvent> {
   const apiKey = process.env.GOOGLE_API_KEY
   if (!apiKey) {
@@ -175,6 +193,7 @@ export async function* runGenie(user: User, messages: ChatMessage[]): AsyncGener
   // this number, so an order cannot be placed in the same turn that priced it.
   const customerTurn = messages.filter((m) => m.role === 'user').length
   const memory = await orderHistorySummary(user)
+  const cap = statedCap(messages)
   const state = await currentState(user, customerTurn)
   let inputTokens = 0
   let outputTokens = 0
@@ -212,6 +231,8 @@ export async function* runGenie(user: User, messages: ChatMessage[]): AsyncGener
     for (const call of calls) {
       const name = call.functionCall?.name ?? ''
       const args = (call.functionCall?.args ?? {}) as Record<string, unknown>
+      // A cap the customer named is a hard limit whether or not the model passed it.
+      if (name === 'preview_order' && args.max_total == null && cap != null) args.max_total = cap
       yield { type: 'tool_call', name, args }
       const result = await runTool(user, name, args, { customerTurn })
       const summary = result.ok ? summarise(name, result.data) : result.message

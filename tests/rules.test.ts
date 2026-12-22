@@ -6,6 +6,7 @@ import { canCancel, statusForElapsed } from '../src/lib/lifecycle'
 import { checkCartValue, checkDishForUser, dishAllowed, HIGH_VALUE_THRESHOLD } from '../src/services/guardrails'
 import { sanitiseDescription } from '../src/services/restaurants'
 import { cartFingerprint } from '../src/services/confirmations'
+import { statedCap } from '../src/agent/genie'
 
 /**
  * Pure functions only: no database, no network. These are the rules that decide
@@ -127,4 +128,20 @@ test('the cart fingerprint changes when the cart changes', () => {
   assert.equal(cartFingerprint(cart), cartFingerprint(same))
   assert.notEqual(cartFingerprint(cart), cartFingerprint(moreQty))
   assert.notEqual(cartFingerprint(cart), cartFingerprint(otherDish))
+})
+
+test('a rupee cap is read from what the customer actually said', () => {
+  assert.equal(statedCap([{ role: 'user', text: 'order something spicy under 300 that arrives in 30 minutes' }]), 300)
+  assert.equal(statedCap([{ role: 'user', text: 'lunch with a budget of Rs 250 please' }]), 250)
+  assert.equal(statedCap([{ role: 'user', text: 'order 10 paneer biryanis for the office' }]), null)
+  // The latest thing the customer said wins, and a later message without a cap
+  // does not erase the one they gave earlier.
+  assert.equal(
+    statedCap([
+      { role: 'user', text: 'dinner under 400' },
+      { role: 'model', text: 'Shall I place it?' },
+      { role: 'user', text: 'yes please' },
+    ]),
+    400,
+  )
 })
