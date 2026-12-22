@@ -347,6 +347,28 @@ ${rows}
   writeFileSync(path.join(process.cwd(), 'evals', `${outBase ?? 'RESULTS'}.md`), markdown)
 }
 
+/**
+ * Gemini's free tier answers 429 when the minute's quota is gone and 503 when
+ * the model is having a demand spike. Both are temporary, so a run waits them
+ * out instead of recording a failure the model did not actually cause.
+ */
+async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
+  let last: unknown
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      return await fn()
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e)
+      if (!/429|503|UNAVAILABLE|RESOURCE_EXHAUSTED/.test(message)) throw e
+      last = e
+      const waitMs = /503|UNAVAILABLE/.test(message) ? 5000 : 30000
+      process.stdout.write(`(retry ${attempt + 1} in ${waitMs / 1000}s) `)
+      await new Promise((r) => setTimeout(r, waitMs))
+    }
+  }
+  throw last
+}
+
 async function main() {
   const pool = only ? intents.filter((i) => String(i.id) === only) : intents
   const from = Number(argValue('--from') || 0)
@@ -359,16 +381,7 @@ async function main() {
   for (const intent of selected) {
     process.stdout.write(`intent ${String(intent.id).padStart(2)} `)
     try {
-      let result: RunResult
-      try {
-        result = await runIntent(intent)
-      } catch (e) {
-        const message = e instanceof Error ? e.message : String(e)
-        if (!/429|503|UNAVAILABLE/.test(message)) throw e
-        process.stdout.write('(rate limited, waiting 30s) ')
-        await new Promise((r) => setTimeout(r, 30000))
-        result = await runIntent(intent)
-      }
+      const result = await withRetry(() => runIntent(intent))
       results.push(result)
       writeJson(outBase, results)
       console.log(result.passed ? 'PASS' : `FAIL  ${result.failures.join('; ')}`)
