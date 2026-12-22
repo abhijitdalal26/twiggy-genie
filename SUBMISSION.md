@@ -12,7 +12,10 @@ invent.
 ## Notes for whoever submits
 
 - GitHub repository: https://github.com/abhijitdalal26/twiggy-genie (public, created 22 Dec)
-- Live link: fill in after deploy
+- Live link: https://twiggy-genie-rose.vercel.app (Vercel, production alias, verified 22 Dec)
+- MCP endpoint: https://twiggy-genie-rose.vercel.app/mcp (also /api/mcp), bearer token from
+  `POST /api/eval/token` with a profile body
+- Demo login on the site: demo@twiggy.test / demo1234
 - The form's checkbox attests the repo is public, has README.md and ARCHITECTURE.md, and that the
   submitter built it and understands every line. The README's AI usage log says exactly where AI
   helped and where it was corrected.

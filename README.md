@@ -80,7 +80,7 @@ is the MCP bearer token for that user.
 | `get_menu` | restaurant_id | every dish, marked `allowed_for_user` and `blocked_reason` |
 | `add_to_cart` | dish_id, qty | the cart with prices |
 | `view_cart` | - | items, subtotal, delivery, tax, total |
-| `preview_order` | acknowledged_high_value?, acknowledged_over_budget? | `confirmation_id` (5 min, single use) + priced cart |
+| `preview_order` | acknowledged_high_value?, acknowledged_over_budget?, acknowledged_over_cap?, max_total? | `confirmation_id` (5 min, single use) + priced cart, or a question |
 | `place_order` | confirmation_id | the order |
 | `track_order` | order_id? | status, timeline, seconds to the next status |
 | `cancel_order` | order_id | cancelled order |
@@ -97,6 +97,23 @@ another's id. The row also fingerprints the priced cart: add a dish after the pr
 fingerprint stops matching, so the order is refused and the customer is asked again about the
 new total. The model cannot invent an id, because the id must also exist in the database, for
 that user, unexpired.
+
+**A yes cannot be assumed, and a no cannot be skipped.** Three rules keep the confirmation
+honest across turns, where a small model tends to lose the thread:
+- A confirmation records how many customer messages existed when it was shown, and `place_order`
+  refuses to spend one in the same turn that created it. Pricing and placing in one breath is not
+  possible, whatever the model decides.
+- `preview_order` is idempotent for an unchanged cart: asking again returns the id the customer
+  is already holding instead of minting a new one, so a model that replays its steps still lands
+  on the total that was actually shown.
+- When `preview_order` answers with a question instead of an id (over the customer's cap, over
+  their budget, over the high-value line), Genie's loop ends the turn with that question. The
+  model is not relied on to stop by itself, and it cannot quietly go shopping instead.
+
+**A stated cap is read from the customer's words.** `preview_order` takes `max_total` as a hard
+limit, but a hard limit only holds if it is actually passed, and a small model sometimes forgets.
+Genie reads the most recent rupee cap out of the conversation itself ("under 300", "budget of
+Rs 250") and passes it on every preview, so the cap holds even when the model does not remember.
 
 **Guardrails are code.** `src/services/guardrails.ts` runs on every `add_to_cart` and again at
 `place_order`: allergens, diet (veg / eggetarian / non-veg / Jain), a Rs 2,000 ceiling and the
