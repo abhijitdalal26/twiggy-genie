@@ -37,7 +37,7 @@ export type GenieEvent =
  * lite model. It is read per call, not at import time, so a deployment can change
  * GENIE_MODEL without a rebuild.
  */
-const DEFAULT_MODEL = 'gemini-3.1-flash-lite'
+const DEFAULT_MODEL = 'gemini-flash-lite-latest'
 function modelName(): string {
   return process.env.GENIE_MODEL || DEFAULT_MODEL
 }

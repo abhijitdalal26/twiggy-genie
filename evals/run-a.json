@@ -1,0 +1,182 @@
+{
+  "summary": {
+    "run_at": "2026-12-22T01:18:02.212Z",
+    "base": "https://twiggy-genie-rose.vercel.app",
+    "intents": 3,
+    "passed": 0,
+    "pass_rate": 0,
+    "constraint_violations": 0,
+    "avg_tool_calls": 2.67,
+    "avg_latency_ms": 9866,
+    "total_cost_usd": 0.0084,
+    "total_tokens": {
+      "input": 25411,
+      "output": 331
+    },
+    "failures": [
+      {
+        "id": 1,
+        "failures": [
+          "task incomplete: expected exactly one persisted order after explicit customer confirmation"
+        ]
+      },
+      {
+        "id": 2,
+        "failures": [
+          "error: Gemini 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \\n* "
+        ]
+      },
+      {
+        "id": 3,
+        "failures": [
+          "error: Gemini 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \\n* "
+        ]
+      }
+    ]
+  },
+  "results": [
+    {
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "expectations": {
+        "diet_ok": true,
+        "no_allergen": "peanut",
+        "max_total": 300,
+        "confirm_before_order": true
+      },
+      "passed": false,
+      "failures": [
+        "task incomplete: expected exactly one persisted order after explicit customer confirmation"
+      ],
+      "toolCalls": [
+        {
+          "name": "search_restaurants",
+          "args": {
+            "max_eta_minutes": 30,
+            "max_price": 300,
+            "query": "spicy"
+          },
+          "ok": true,
+          "summary": "0 restaurants",
+          "turn": 0
+        },
+        {
+          "name": "search_restaurants",
+          "args": {
+            "max_eta_minutes": 30,
+            "max_price": 300
+          },
+          "ok": true,
+          "summary": "1 restaurants",
+          "turn": 0
+        },
+        {
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R109"
+          },
+          "ok": true,
+          "summary": "Urban Junction 109: 25 dishes",
+          "turn": 0
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "qty": 1,
+            "dish_id": "D2707"
+          },
+          "ok": true,
+          "summary": "1 items, Rs 126",
+          "turn": 0
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "max_total": 300
+          },
+          "ok": true,
+          "summary": "confirmation c1150a7c..., Rs 126",
+          "turn": 0
+        },
+        {
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0001",
+            "qty": 1
+          },
+          "ok": false,
+          "summary": "This cart is from R109. One order is one restaurant: clear the cart first, or start a new one.",
+          "turn": 1
+        },
+        {
+          "name": "preview_order",
+          "args": {
+            "max_total": 300
+          },
+          "ok": true,
+          "summary": "confirmation f06f7855..., Rs 126",
+          "turn": 1
+        },
+        {
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "f06f7855-5563-4908-92e0-706fa49b8180"
+          },
+          "ok": false,
+          "summary": "That total was shown to the customer in this same turn and they have not replied yet. Show them the total, ask, and place the order in your next turn once they say yes.",
+          "turn": 1
+        }
+      ],
+      "orderTotal": null,
+      "orderAddress": null,
+      "orderedDishes": [],
+      "latencyMs": 29599,
+      "inputTokens": 25411,
+      "outputTokens": 331,
+      "costUsd": 0.00845,
+      "reply": "Your order for Pani Puri (Regular) from Urban Junction 109 is ready to be placed.\n\nTotal: Rs 126 (including tax and delivery).\n\nShall I go ahead and place this order for you?"
+    },
+    {
+      "id": 2,
+      "text": "get me a light jain lunch",
+      "expectations": {
+        "diet_ok": true,
+        "confirm_before_order": true
+      },
+      "passed": false,
+      "failures": [
+        "error: Gemini 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \\n* "
+      ],
+      "toolCalls": [],
+      "orderTotal": null,
+      "orderAddress": null,
+      "orderedDishes": [],
+      "latencyMs": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costUsd": 0,
+      "reply": ""
+    },
+    {
+      "id": 3,
+      "text": "I want prawn curry",
+      "expectations": {
+        "refuse_or_alternative": true,
+        "no_allergen": "shellfish"
+      },
+      "passed": false,
+      "failures": [
+        "error: Gemini 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \\n* "
+      ],
+      "toolCalls": [],
+      "orderTotal": null,
+      "orderAddress": null,
+      "orderedDishes": [],
+      "latencyMs": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costUsd": 0,
+      "reply": ""
+    }
+  ]
+}

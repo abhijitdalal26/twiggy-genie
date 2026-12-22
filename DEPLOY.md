@@ -17,7 +17,7 @@ or the app's TLS handling will be the only thing that differs from local.
 | --- | --- |
 | `DATABASE_URL` | the Postgres connection string |
 | `GOOGLE_API_KEY` | the Gemini API key |
-| `GENIE_MODEL` | `gemini-3.1-flash-lite` (or another current model) |
+| `GENIE_MODEL` | `gemini-flash-lite-latest` (or another current model) |
 | `DEMO_EMAIL` / `DEMO_PASSWORD` | the demo login the sign-in page advertises |
 
 - Deploy. The first request bootstraps the database: schema, 120 restaurants, 3,000 dishes and
