@@ -265,7 +265,11 @@ export default function Genie({ initialUser }: { initialUser: User }) {
 function ConnectPanel() {
   const [token, setToken] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const mcpUrl = typeof window !== 'undefined' ? `${window.location.origin}/mcp` : '/mcp'
+  // The origin only exists in the browser. Reading it during render would make
+  // the server and client markup disagree and break hydration, so it is set
+  // after mount.
+  const [mcpUrl, setMcpUrl] = useState('/mcp')
+  useEffect(() => setMcpUrl(`${window.location.origin}/mcp`), [])
 
   async function mint() {
     setBusy(true)

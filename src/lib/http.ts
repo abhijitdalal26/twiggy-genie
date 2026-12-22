@@ -57,7 +57,10 @@ export function errorResponse(e: unknown): Response {
 
 export function sessionCookie(token: string): string {
   const maxAge = 30 * 24 * 60 * 60
-  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : ''
+  // Secure only where the deployment is actually HTTPS (Vercel sets VERCEL=1).
+  // A production build served over plain HTTP locally must not mark the cookie
+  // Secure, or the browser refuses to keep it.
+  const secure = process.env.VERCEL ? '; Secure' : ''
   return `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`
 }
 
