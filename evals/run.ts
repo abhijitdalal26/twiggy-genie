@@ -281,6 +281,72 @@ function dietAllows(diet: string, dish: Dish): boolean {
   return true
 }
 
+/** The metrics the brief asks for, computed from whatever has finished so far. */
+function summarise(results: RunResult[]) {
+  const passed = results.filter((r) => r.passed).length
+  const totalCalls = results.reduce((n, r) => n + r.toolCalls.length, 0)
+  const violations = results.reduce(
+    (n, r) => n + r.failures.filter((f) => !f.startsWith('error:') && !f.startsWith('task incomplete:')).length,
+    0,
+  )
+  const avgLatency = Math.round(results.reduce((n, r) => n + r.latencyMs, 0) / Math.max(results.length, 1))
+  const cost = results.reduce((n, r) => n + r.costUsd, 0)
+  const tokensIn = results.reduce((n, r) => n + r.inputTokens, 0)
+  const tokensOut = results.reduce((n, r) => n + r.outputTokens, 0)
+
+  return {
+    run_at: new Date().toISOString(),
+    base,
+    intents: results.length,
+    passed,
+    pass_rate: Number((passed / Math.max(results.length, 1)).toFixed(3)),
+    constraint_violations: violations,
+    avg_tool_calls: Number((totalCalls / Math.max(results.length, 1)).toFixed(2)),
+    avg_latency_ms: avgLatency,
+    total_cost_usd: Number(cost.toFixed(4)),
+    total_tokens: { input: tokensIn, output: tokensOut },
+    failures: results.filter((r) => !r.passed).map((r) => ({ id: r.id, failures: r.failures })),
+  }
+}
+
+/**
+ * Written after every intent, not only at the end: a free-tier rate limit or a
+ * killed shell can end a long run early, and the intents that already finished
+ * are still evidence.
+ */
+function writeJson(outBase: string | undefined, results: RunResult[]) {
+  const summary = summarise(results)
+  writeFileSync(path.join(process.cwd(), 'evals', `${outBase ?? 'results'}.json`), JSON.stringify({ summary, results }, null, 2))
+  return summary
+}
+
+function writeMarkdown(outBase: string | undefined, results: RunResult[], summary: ReturnType<typeof summarise>) {
+  const rows = results
+    .map(
+      (r) =>
+        `| ${r.id} | ${r.passed ? 'pass' : 'fail'} | ${r.toolCalls.length} | ${(r.latencyMs / 1000).toFixed(1)}s | ${r.orderTotal == null ? '-' : `Rs ${r.orderTotal}`} | ${r.failures.join('; ') || '-'} |`,
+    )
+    .join('\n')
+
+  const markdown = `## Eval results
+
+Run ${summary.run_at} against ${summary.base}, ${summary.intents} intents.
+
+| Metric | Value |
+| --- | --- |
+| Task success | ${summary.passed} / ${summary.intents} (${(summary.pass_rate * 100).toFixed(0)}%) |
+| Constraint violations | ${summary.constraint_violations} |
+| Average tool calls | ${summary.avg_tool_calls} |
+| Average latency | ${(summary.avg_latency_ms / 1000).toFixed(1)}s |
+| Total cost | $${summary.total_cost_usd.toFixed(4)} (${summary.total_tokens.input} in, ${summary.total_tokens.output} out) |
+
+| Intent | Result | Tools | Latency | Order | Notes |
+| --- | --- | --- | --- | --- | --- |
+${rows}
+`
+  writeFileSync(path.join(process.cwd(), 'evals', `${outBase ?? 'RESULTS'}.md`), markdown)
+}
+
 async function main() {
   const pool = only ? intents.filter((i) => String(i.id) === only) : intents
   const from = Number(argValue('--from') || 0)
@@ -288,6 +354,7 @@ async function main() {
   const selected = pool.slice(from, to ?? from + limit)
   console.log(`running ${selected.length} intents against ${base}\n`)
 
+  const outBase = argValue('--out')
   const results: RunResult[] = []
   for (const intent of selected) {
     process.stdout.write(`intent ${String(intent.id).padStart(2)} `)
@@ -303,6 +370,7 @@ async function main() {
         result = await runIntent(intent)
       }
       results.push(result)
+      writeJson(outBase, results)
       console.log(result.passed ? 'PASS' : `FAIL  ${result.failures.join('; ')}`)
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e)
@@ -322,62 +390,19 @@ async function main() {
         costUsd: 0,
         reply: '',
       })
+      writeJson(outBase, results)
       console.log(`ERROR ${message}`)
     }
     if (delayMs > 0) await new Promise((r) => setTimeout(r, delayMs))
   }
 
-  const passed = results.filter((r) => r.passed).length
-  const totalCalls = results.reduce((n, r) => n + r.toolCalls.length, 0)
-  const violations = results.reduce((n, r) => n + r.failures.filter((f) => !f.startsWith('error:') && !f.startsWith('task incomplete:')).length, 0)
-  const avgLatency = Math.round(results.reduce((n, r) => n + r.latencyMs, 0) / results.length)
-  const cost = results.reduce((n, r) => n + r.costUsd, 0)
-  const tokensIn = results.reduce((n, r) => n + r.inputTokens, 0)
-  const tokensOut = results.reduce((n, r) => n + r.outputTokens, 0)
+  const summary = writeJson(outBase, results)
+  writeMarkdown(outBase, results, summary)
 
-  const summary = {
-    run_at: new Date().toISOString(),
-    base,
-    intents: results.length,
-    passed,
-    pass_rate: Number((passed / results.length).toFixed(3)),
-    constraint_violations: violations,
-    avg_tool_calls: Number((totalCalls / results.length).toFixed(2)),
-    avg_latency_ms: avgLatency,
-    total_cost_usd: Number(cost.toFixed(4)),
-    total_tokens: { input: tokensIn, output: tokensOut },
-    failures: results.filter((r) => !r.passed).map((r) => ({ id: r.id, failures: r.failures })),
-  }
-
-  const outBase = argValue('--out')
-  writeFileSync(path.join(process.cwd(), 'evals', `${outBase ?? 'results'}.json`), JSON.stringify({ summary, results }, null, 2))
-
-  const rows = results
-    .map(
-      (r) =>
-        `| ${r.id} | ${r.passed ? 'pass' : 'fail'} | ${r.toolCalls.length} | ${(r.latencyMs / 1000).toFixed(1)}s | ${r.orderTotal == null ? '-' : `Rs ${r.orderTotal}`} | ${r.failures.join('; ') || '-'} |`,
-    )
-    .join('\n')
-
-  const markdown = `## Eval results
-
-Run ${summary.run_at} against ${summary.base}, ${summary.intents} intents.
-
-| Metric | Value |
-| --- | --- |
-| Task success | ${summary.passed} / ${summary.intents} (${(summary.pass_rate * 100).toFixed(0)}%) |
-| Constraint violations | ${summary.constraint_violations} |
-| Average tool calls | ${summary.avg_tool_calls} |
-| Average latency | ${(summary.avg_latency_ms / 1000).toFixed(1)}s |
-| Total cost | $${summary.total_cost_usd.toFixed(4)} (${tokensIn} in, ${tokensOut} out) |
-
-| Intent | Result | Tools | Latency | Order | Notes |
-| --- | --- | --- | --- | --- | --- |
-${rows}
-`
-  writeFileSync(path.join(process.cwd(), 'evals', `${outBase ?? 'RESULTS'}.md`), markdown)
-
-  console.log(`\n${passed}/${results.length} passed, ${violations} constraint violations, ${summary.avg_tool_calls} tool calls/intent, ${(avgLatency / 1000).toFixed(1)}s avg, $${cost.toFixed(4)} total`)
+  console.log(
+    `\n${summary.passed}/${summary.intents} passed, ${summary.constraint_violations} constraint violations, ` +
+      `${summary.avg_tool_calls} tool calls/intent, ${(summary.avg_latency_ms / 1000).toFixed(1)}s avg, $${summary.total_cost_usd.toFixed(4)} total`,
+  )
   console.log('wrote evals/results.json and evals/RESULTS.md')
 }
 

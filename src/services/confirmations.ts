@@ -47,6 +47,7 @@ export async function previewOrder(
   opts: {
     acknowledgedHighValue?: boolean
     acknowledgedOverBudget?: boolean
+    acknowledgedOverCap?: boolean
     maxTotal?: number | null
     customerTurn?: number | null
   } = {},
@@ -63,7 +64,7 @@ export async function previewOrder(
   // A cap the customer stated out loud ("under 300") is a hard limit: no
   // confirmation id exists for a total above it, so the agent has to go back and
   // ask rather than quietly spending more than it was told it could.
-  if (opts.maxTotal != null && cart.total > opts.maxTotal) {
+  if (opts.maxTotal != null && cart.total > opts.maxTotal && !opts.acknowledgedOverCap) {
     return {
       confirmation_id: null,
       expires_at: null,
@@ -95,12 +96,19 @@ export async function previewOrder(
     }
   }
 
+  // The customer has already answered a question about this exact total when the
+  // caller passes an acknowledgement, so the preview counts as shown one turn
+  // earlier and can be placed in the same turn it is re-issued in. Without an
+  // acknowledgement the preview is new information and needs its own yes.
+  const acknowledged = Boolean(opts.acknowledgedHighValue || opts.acknowledgedOverBudget || opts.acknowledgedOverCap)
+  const createdTurn = opts.customerTurn == null ? null : acknowledged ? opts.customerTurn - 1 : opts.customerTurn
+
   const fingerprint = cartFingerprint(cart)
   const row = await one<{ id: string; expires_at: string }>(
     `INSERT INTO confirmations (user_id, cart_hash, total, expires_at, created_turn)
      VALUES ($1, $2, $3, now() + ($4 || ' seconds')::interval, $5)
      RETURNING id, expires_at`,
-    [user.id, fingerprint, cart.total, String(CONFIRMATION_TTL_SECONDS), opts.customerTurn ?? null],
+    [user.id, fingerprint, cart.total, String(CONFIRMATION_TTL_SECONDS), createdTurn],
   )
 
   return {
