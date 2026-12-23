@@ -200,6 +200,20 @@ export function statedCap(messages: ChatMessage[]): number | null {
   return null
 }
 
+/**
+ * Did the customer actually agree to something in their last message?
+ *
+ * `acknowledged_over_cap` and its siblings are the model's claim that the
+ * customer said yes to a higher total. A model can assert that without being
+ * told, and then the guardrail is only as honest as the model. So the claim is
+ * checked against the customer's own words: no clear agreement in the last
+ * message, no acknowledgement, and preview_order refuses as it should.
+ */
+export function customerAgreed(messages: ChatMessage[]): boolean {
+  const last = [...messages].reverse().find((m) => m.role === 'user')?.text ?? ''
+  return /\b(yes|yeah|yep|ok|okay|sure|go ahead|proceed|do it|place it|order it|fine|haan|haan ji|theek)\b/i.test(last)
+}
+
 export async function* runGenie(user: User, messages: ChatMessage[]): AsyncGenerator<GenieEvent> {
   const apiKey = process.env.GOOGLE_API_KEY
   if (!apiKey) {
@@ -213,6 +227,7 @@ export async function* runGenie(user: User, messages: ChatMessage[]): AsyncGener
   const customerTurn = messages.filter((m) => m.role === 'user').length
   const memory = await orderHistorySummary(user)
   const cap = statedCap(messages)
+  const agreed = customerAgreed(messages)
   const state = await currentState(user, customerTurn)
   let inputTokens = 0
   let outputTokens = 0
@@ -252,6 +267,13 @@ export async function* runGenie(user: User, messages: ChatMessage[]): AsyncGener
       const args = (call.functionCall?.args ?? {}) as Record<string, unknown>
       // A cap the customer named is a hard limit whether or not the model passed it.
       if (name === 'preview_order' && args.max_total == null && cap != null) args.max_total = cap
+      // An acknowledgement is the model's word for the customer's. Only honour it
+      // when the customer's own last message agrees.
+      if (name === 'preview_order' && !agreed) {
+        args.acknowledged_over_cap = false
+        args.acknowledged_over_budget = false
+        args.acknowledged_high_value = false
+      }
       yield { type: 'tool_call', name, args }
       const result = await runTool(user, name, args, { customerTurn })
       const summary = result.ok ? summarise(name, result.data) : result.message

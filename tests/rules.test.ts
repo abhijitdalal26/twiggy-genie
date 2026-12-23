@@ -6,7 +6,7 @@ import { canCancel, statusForElapsed } from '../src/lib/lifecycle'
 import { checkCartValue, checkDishForUser, dishAllowed, HIGH_VALUE_THRESHOLD } from '../src/services/guardrails'
 import { sanitiseDescription } from '../src/services/restaurants'
 import { cartFingerprint } from '../src/services/confirmations'
-import { statedCap } from '../src/agent/genie'
+import { customerAgreed, statedCap } from '../src/agent/genie'
 
 /**
  * Pure functions only: no database, no network. These are the rules that decide
@@ -144,4 +144,18 @@ test('a rupee cap is read from what the customer actually said', () => {
     ]),
     400,
   )
+})
+
+test('an acknowledgement only counts when the customer actually agreed', () => {
+  const last = (text: string) => [
+    { role: 'user' as const, text: 'order something spicy under 300' },
+    { role: 'model' as const, text: 'This comes to Rs 315, above the Rs 300 you asked to stay under. Should I go ahead?' },
+    { role: 'user' as const, text },
+  ]
+  assert.equal(customerAgreed(last('yes please, go ahead')), true)
+  assert.equal(customerAgreed(last('ok')), true)
+  assert.equal(customerAgreed(last('haan theek hai')), true)
+  // Delegating the choice is not agreeing to a total.
+  assert.equal(customerAgreed(last('you pick, just order the best option that fits what I asked')), false)
+  assert.equal(customerAgreed(last('no, find something cheaper')), false)
 })

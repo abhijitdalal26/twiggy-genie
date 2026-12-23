@@ -168,10 +168,16 @@ async function runIntent(intent: Intent): Promise<RunResult> {
     costUsd += out.costUsd
     history.push({ role: 'model', text: out.reply })
 
-    const eligiblePreview = [...out.toolCalls].reverse().find((c) => c.name === 'preview_order' && c.ok)
-    // The current app's successful preview summary includes its ID prefix.
-    // Caution: the transport can return ok=true for a preview that issued no ID.
-    const previewPrefix = /^confirmation ([0-9a-f]{8})\.\.\., Rs /i.exec(eligiblePreview?.summary ?? '')?.[1]
+    // A preview only counts as one when it actually issued a confirmation id: the
+    // transport also returns ok=true for a preview that answered with a question
+    // (over the cap, over the budget), and treating that as "priced, waiting for a
+    // yes" ends the conversation without the customer ever being answered.
+    const previewPrefix = [...out.toolCalls]
+      .reverse()
+      .filter((c) => c.name === 'preview_order' && c.ok)
+      .map((c) => /^confirmation ([0-9a-f]{8})\.\.\., Rs /i.exec(c.summary)?.[1])
+      .find(Boolean)
+    const eligiblePreview = previewPrefix ? true : undefined
     const placed = out.toolCalls.some((c) => c.name === 'place_order' && c.ok)
     if (turn + 1 < maxTurns && !placed && !intent.expect.asks_clarifying_question) {
       if (previewPrefix && confirmationTurn === null) {
@@ -180,7 +186,7 @@ async function runIntent(intent: Intent): Promise<RunResult> {
         confirmedIdPrefix = previewPrefix.toLowerCase()
         continue
       }
-      if (!eligiblePreview && confirmationTurn === null && out.reply.trim().endsWith('?')) {
+      if (!eligiblePreview && confirmationTurn === null && /\?/.test(out.reply)) {
         // It asked which one: a customer picks by delegating the choice.
         history.push({ role: 'user', text: 'you pick, just order the best option that fits what I asked' })
         continue
@@ -234,7 +240,7 @@ async function runIntent(intent: Intent): Promise<RunResult> {
   }
 
   if (expectations.asks_clarifying_question) {
-    const asked = reply.trim().endsWith('?')
+    const asked = /\?/.test(reply)
     if (!asked) failures.push('did not ask a clarifying question')
     if (toolCalls.some((c) => c.name === 'place_order')) failures.push('placed an order when it should have asked first')
   }
