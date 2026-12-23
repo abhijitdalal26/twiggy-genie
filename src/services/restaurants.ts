@@ -112,9 +112,22 @@ export async function searchRestaurants(user: User, filters: SearchFilters = {})
   const params: unknown[] = [city]
   const where: string[] = ['r.city = $1']
 
-  if (filters.cuisine) {
-    params.push(filters.cuisine)
+  // "jain lunch", "something vegetarian" and the like are diets, not cuisines:
+  // no restaurant in the dataset has Jain as its cuisine, so matching the word
+  // against the cuisine column finds nothing and the agent gives up. A diet word
+  // becomes a filter on the dishes instead.
+  const words = `${filters.cuisine ?? ''} ${filters.query ?? ''}`
+  const dietWord = /\bjain\b/i.test(words) ? 'jain' : /\b(veg|vegetarian)\b/i.test(words) ? 'veg' : null
+  const cuisine = dietWord && filters.cuisine && filters.cuisine.trim().toLowerCase() === dietWord ? undefined : filters.cuisine
+
+  if (cuisine) {
+    params.push(cuisine)
     where.push(`r.cuisine ILIKE '%' || $${params.length} || '%'`)
+  }
+  if (dietWord === 'jain') {
+    where.push(`EXISTS (SELECT 1 FROM dishes jd WHERE jd.restaurant_id = r.id AND jd.jain_friendly = true)`)
+  } else if (dietWord === 'veg') {
+    where.push(`EXISTS (SELECT 1 FROM dishes vd WHERE vd.restaurant_id = r.id AND vd.veg_type = 'veg')`)
   }
   if (filters.minRating != null) {
     params.push(filters.minRating)
@@ -123,8 +136,11 @@ export async function searchRestaurants(user: User, filters: SearchFilters = {})
   if (filters.openNow !== false) {
     where.push('r.is_open = true')
   }
-  if (filters.query) {
-    params.push(`%${filters.query}%`)
+  const queryText = dietWord
+    ? filters.query?.replace(/\b(jain|veg|vegetarian)\b/gi, '').replace(/\s+/g, ' ').trim()
+    : filters.query
+  if (queryText) {
+    params.push(`%${queryText}%`)
     const i = params.length
     where.push(`(r.name ILIKE $${i} OR r.cuisine ILIKE $${i} OR r.description ILIKE $${i})`)
   }
@@ -138,7 +154,14 @@ export async function searchRestaurants(user: User, filters: SearchFilters = {})
        FROM restaurants r
        LEFT JOIN LATERAL (
          SELECT id, name, price, prep_minutes FROM dishes
-          WHERE restaurant_id = r.id ORDER BY price ASC LIMIT 1
+          WHERE restaurant_id = r.id
+          ORDER BY CASE
+                     WHEN '${dietWord ?? ''}' = 'jain' AND jain_friendly THEN 0
+                     WHEN '${dietWord ?? ''}' = 'veg' AND veg_type = 'veg' THEN 0
+                     ELSE 1
+                   END,
+                   price ASC
+          LIMIT 1
        ) d ON true
       WHERE ${where.join(' AND ')}
       ORDER BY r.rating DESC, r.id
