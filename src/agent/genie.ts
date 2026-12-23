@@ -236,6 +236,11 @@ export async function* runGenie(user: User, messages: ChatMessage[]): AsyncGener
 
   for (let step = 0; step < MAX_STEPS; step++) {
     steps++
+    // An eval user is synthetic traffic from our own harness, and the harness
+    // runs many conversations back to back. A small gap between steps keeps that
+    // traffic under the free tier's per-minute limit instead of tripping 429s
+    // that would be reported as the agent failing. Real customers never wait.
+    if (user.is_eval && step > 0) await new Promise((r) => setTimeout(r, 2500))
     const body = {
       systemInstruction: { parts: [{ text: systemPrompt(user, memory) + (state ? `\n\n${state}` : '') }] },
       contents,
