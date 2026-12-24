@@ -23,8 +23,14 @@ type RunResult = {
 }
 
 const dir = path.join(process.cwd(), 'evals')
+// A run tag keeps one pass's slices from being merged with another's. Yesterday's
+// leftovers once got stitched into today's table and made it describe two code
+// versions at once; with a tag, that cannot happen silently.
+const tag = process.env.EVAL_RUN_TAG
+const pattern = tag ? new RegExp(`^partial-${tag}-.*\\.json$`) : /^partial-.*\.json$/
+
 const files = readdirSync(dir)
-  .filter((f) => /^partial-.*\.json$/.test(f))
+  .filter((f) => pattern.test(f))
   // A retry of a single intent is read last, so it replaces the earlier attempt.
   .sort((a, b) => Number(a.includes('retry')) - Number(b.includes('retry')))
 
