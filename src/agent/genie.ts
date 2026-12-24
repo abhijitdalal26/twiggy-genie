@@ -240,7 +240,7 @@ export async function* runGenie(user: User, messages: ChatMessage[]): AsyncGener
     // runs many conversations back to back. A small gap between steps keeps that
     // traffic under the free tier's per-minute limit instead of tripping 429s
     // that would be reported as the agent failing. Real customers never wait.
-    if (user.is_eval && step > 0) await new Promise((r) => setTimeout(r, 2500))
+    if (user.is_eval && step > 0) await new Promise((r) => setTimeout(r, 4000))
     const body = {
       systemInstruction: { parts: [{ text: systemPrompt(user, memory) + (state ? `\n\n${state}` : '') }] },
       contents,
