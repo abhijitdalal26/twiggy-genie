@@ -206,18 +206,35 @@ Two things it does that matter more than the score:
   for someone who asked to stay **under 300**. That is why `preview_order` now takes `max_total`
   and refuses to issue a confirmation id above the cap the customer stated.
 
-**Latest numbers** (`evals/RESULTS.md`, 22 Dec 2026, against the live deployment at
-`https://twiggy-genie-rose.vercel.app`): 10 of the 40 intents run so far, **9 passed, 1 failed,
-0 constraint violations**, 6.0 tool calls and 22.1s per intent, $0.077 of Gemini usage. The one
-failure is intent 1: the agent priced a cart over the customer's Rs 300 cap, then spent its turn
-searching for something cheaper instead of putting the question to the customer, so no order was
-placed.
+**Latest numbers** (`evals/RESULTS.md`, 25 Dec 2026, against the live deployment at
+`https://twiggy-genie-rose.vercel.app`, on the code in this repo):
 
-The run is partial because the free Gemini tier rate-limits this key after a few hundred
-requests a day, and each intent costs about six model calls. Slices are run as the quota allows
-and stitched with `evals/merge.ts`; an intent the provider refuses is reported as a harness
-error, never as a pass. Nothing here is rounded up: a truthful 10 of 40 beats a flattering 40.
+| Metric | Value |
+| --- | --- |
+| Intents covered | 25 of the 40 supplied (a spread across the whole set, listed in `RESULTS.md`) |
+| Task success | 24 / 25 (96%) |
+| Constraint violations | 0 |
+| Average tool calls | 7.0 per intent |
+| Average latency | 49.1s per intent |
+| Cost | $0.22 of Gemini usage |
 
+The one failure is intent 1 ("order something spicy under 300 that arrives in 30 minutes, no
+peanuts, I am vegetarian"). The agent priced a cart at Rs 315, asked whether to go ahead or find
+something cheaper, and the conversation ran out of turns before the customer's answer, so no
+order was placed. Nothing was ordered that broke a rule: the cap, the allergen and the diet all
+held, which is why constraint violations are zero.
+
+Why 25 and not 40: the free Gemini tier allows roughly one intent every two minutes and runs dry
+after a few hundred requests a day, and each intent costs about seven model calls. The set is run
+in tagged slices and stitched with `evals/merge.ts`, which refuses to mix slices from different
+passes. The remaining 15 ids are queued and get added by running them, never by estimating them.
+
+Two failures the harness found are worth knowing about, because they are why the guardrails look
+the way they do. The first version placed a **Rs 315** order for a customer who said "under 300";
+that is why `preview_order` takes `max_total` and refuses to issue a confirmation above it. And a
+model once asserted that the customer had agreed to go over their cap when they had only asked for
+something cheaper; that is why an acknowledgement is now checked against the customer's own last
+message before it counts.
 
 ```
 db/schema.sql          the whole data model, commented

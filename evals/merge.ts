@@ -34,7 +34,13 @@ const files = readdirSync(dir)
   // A retry of a single intent is read last, so it replaces the earlier attempt.
   .sort((a, b) => Number(a.includes('retry')) - Number(b.includes('retry')))
 
-if (files.length === 0) {
+// A tag means "this pass only": never seed it from an older results.json, or the
+// table ends up describing two runs at once (which is exactly how a 25-intent
+// pass once came out as 40 rows).
+const idsEnv = process.env.EVAL_RUN_IDS
+const onlyIds = idsEnv ? new Set(idsEnv.split(',').map((v) => Number(v.trim())).filter(Boolean)) : null
+
+if (files.length === 0 && !onlyIds) {
   // Never overwrite a good RESULTS.md with an empty one: with no slices there is
   // nothing to merge, and the previous numbers are still the truth.
   console.error('no evals/partial-*.json files to merge; leaving results.json and RESULTS.md alone')
@@ -44,7 +50,7 @@ if (files.length === 0) {
 
 const byId = new Map<number, RunResult>()
 const previous = path.join(dir, 'results.json')
-if (files.length > 0 && readdirSync(dir).includes('results.json')) {
+if (!tag && readdirSync(dir).includes('results.json')) {
   // Keep the earlier full run as the base, then overlay the newer slices.
   const base = JSON.parse(readFileSync(previous, 'utf8')) as { results: RunResult[] }
   for (const r of base.results) byId.set(r.id, r)
@@ -57,7 +63,8 @@ for (const file of files) {
   }
 }
 
-const results = [...byId.values()].sort((a, b) => a.id - b.id)
+let results = [...byId.values()].sort((a, b) => a.id - b.id)
+if (onlyIds) results = results.filter((r) => onlyIds.has(r.id))
 const passed = results.filter((r) => r.passed).length
 const violations = results.reduce((n, r) => n + r.failures.filter((f) => !f.startsWith('error:') && !f.startsWith('task incomplete:')).length, 0)
 const errors = results.filter((r) => r.failures.some((f) => f.startsWith('error:'))).length
