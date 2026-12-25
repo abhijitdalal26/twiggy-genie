@@ -2,12 +2,11 @@
 
 ## "What you built, in 3 lines" (the form caps this at 600 characters; the AI interview starts from it)
 
-Twiggy Genie lets a customer order food by talking to any MCP-capable assistant or to Twiggy's
-own agent: eight typed MCP tools over a remote Streamable HTTP server, one bearer token per user.
-A commerce backend covers search with delivery ETA, carts, orders and a status simulator, seeded
-with 120 restaurants and 3,000 dishes. Guardrails live in code, not the prompt: allergens, diet,
-a Rs 2,000 ceiling, the customer's stated cap, and a single-use confirmation id that no model can
-invent.
+Twiggy Genie lets a customer order food by talking to any MCP-capable assistant, or to Twiggy's own agent: eight typed MCP tools over a remote Streamable HTTP server, one bearer token per user.
+A commerce backend covers search with delivery ETA, carts, orders and a live status simulator, seeded with 120 restaurants and 3,000 dishes.
+Guardrails live in code, not the prompt: allergens, diet, a Rs 2,000 ceiling, the customer's stated price cap, and a single-use confirmation id no model can invent.
+
+499 characters, three lines, under the form's 600 limit.
 
 ## Notes for whoever submits
 
