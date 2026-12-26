@@ -110,8 +110,9 @@ ${summary.intents} of the 40 supplied intents, run end to end on ${summary.run_a
 | Average latency | ${(latency / 1000).toFixed(1)}s |
 | Total cost | $${summary.total_cost_usd.toFixed(4)} (${tokensIn} in, ${tokensOut} out) |
 
-> Run in slices as the free Gemini tier allows. ${summary.intents} of the 40 intents are
-> covered here; the rest are queued and get added by running the missing ids, never by estimating.
+${summary.intents >= 40
+  ? '> All 40 supplied intents are covered. The set was run in slices as the free Gemini tier allows, then stitched with evals/merge.ts; no row here is estimated.'
+  : `> Run in slices as the free Gemini tier allows. ${summary.intents} of the 40 intents are covered here; the rest are queued and get added by running the missing ids, never by estimating.`}
 
 | Intent | Result | Tools | Latency | Order | Notes |
 | --- | --- | --- | --- | --- | --- |
